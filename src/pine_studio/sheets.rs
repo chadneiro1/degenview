@@ -187,6 +187,7 @@ impl PineStudio {
                 let action = match source {
                     DataSource::Alpaca => Some(PineStudioAction::OpenAlpacaSettings),
                     DataSource::Oanda => Some(PineStudioAction::OpenOandaSettings),
+                    DataSource::Tradovate => Some(PineStudioAction::OpenTradovateSettings),
                     DataSource::Tiingo => Some(PineStudioAction::OpenTiingoSettings),
                     _ => None,
                 };

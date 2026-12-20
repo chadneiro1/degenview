@@ -43,7 +43,7 @@ impl TradovateEnvironment {
 /// API key (`cid` and its secret) the account holder generated in Tradovate's Application
 /// Settings ▸ API Access. `device_id` names this computer to Tradovate for good, which its
 /// two-factor checks go by.
-#[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct TradovateCredentials {
     pub username: String,
     pub password: String,
@@ -223,10 +223,17 @@ mod tests {
     #[test]
     fn a_month_and_the_continuous_contract_name_one_product() {
         for symbol in ["@ES", "ESZ6", "esz6", "ESZ26", " ESH7 "] {
-            assert_eq!(find(symbol).map(|c| c.name), Some("E-mini S&P 500"), "{symbol}");
+            assert_eq!(
+                find(symbol).map(|c| c.name),
+                Some("E-mini S&P 500"),
+                "{symbol}"
+            );
         }
         assert_eq!(find("6EM6").map(|c| c.name), Some("Euro FX"));
-        assert_eq!(find("M2KU6").map(|c| c.name), Some("Micro E-mini Russell 2000"));
+        assert_eq!(
+            find("M2KU6").map(|c| c.name),
+            Some("Micro E-mini Russell 2000")
+        );
         assert_eq!(find("@MNQ").map(|c| c.decimals), Some(2));
     }
 
@@ -259,7 +266,10 @@ mod tests {
         };
         let printed = format!("{login:?}");
         assert!(printed.contains("trader"), "{printed}");
-        assert!(!printed.contains("pa55word") && !printed.contains("s3cr3t"), "{printed}");
+        assert!(
+            !printed.contains("pa55word") && !printed.contains("s3cr3t"),
+            "{printed}"
+        );
     }
 
     #[test]
@@ -267,6 +277,10 @@ mod tests {
         assert_eq!(find("ZCZ6").unwrap().grid, Grid::Grains);
         assert_eq!(find("@ES").unwrap().grid, Grid::Globex);
         assert!(PRODUCTS.iter().all(|product| product.delay.is_none()));
-        assert!(PRODUCTS.iter().all(|product| product.symbol.starts_with('@')));
+        assert!(
+            PRODUCTS
+                .iter()
+                .all(|product| product.symbol.starts_with('@'))
+        );
     }
 }

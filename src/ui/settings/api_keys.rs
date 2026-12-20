@@ -1,5 +1,6 @@
-//! Settings ▸ Alpaca, Settings ▸ Oanda and Settings ▸ CoinMarketCap: the API keys that unlock US
-//! stock data, Oanda's forex and CFD markets, and raise the market-index rate limits. Pages over
+//! Settings ▸ Alpaca, Settings ▸ Oanda, Settings ▸ Tradovate and Settings ▸ CoinMarketCap: the API
+//! keys that unlock US stock data, Oanda's forex and CFD markets and Tradovate's CME futures, and
+//! raise the market-index rate limits. Pages over
 //! the shared key stores; saving, removing and the connection tests happen here, since the stores
 //! are process-wide, but every rule (what may be saved, what the status says) is a plain function
 //! tested against in-memory stores.
@@ -8,7 +9,7 @@ use crate::i18n::tr;
 use crate::model::labels;
 use crate::service::keychain::api_keys::{
     AlpacaCredentials, AlpacaCredentialsStore, AlpacaSignInStore, ApiKeyStore, CredentialPair,
-    CredentialsStore, OandaCredentialsStore,
+    CredentialsStore, OandaCredentialsStore, TradovateCredentialsStore,
 };
 use crate::service::provider_message;
 use crate::service::work_queue;
@@ -23,11 +24,13 @@ use crate::ui::{kit, theme};
 use degenview_market::error::ProviderError;
 use degenview_market_core::DataSource;
 use degenview_market_core::market::oanda::{OandaCredentials, OandaEnvironment};
+use degenview_market_core::market::tradovate::{TradovateCredentials, TradovateEnvironment};
 use eframe::egui;
 use eframe::egui::collapsing_header::CollapsingState;
 
 pub type AlpacaForm = CredentialForm<AlpacaCredentials>;
 pub type OandaForm = CredentialForm<OandaCredentials>;
+pub type TradovateForm = CredentialForm<TradovateCredentials>;
 
 #[derive(Default)]
 pub struct CredentialForm<C> {
@@ -67,6 +70,7 @@ pub struct ApiKeysState {
     pub alpaca: AlpacaForm,
     pub alpaca_sign_in: SignInForm,
     pub oanda: OandaForm,
+    pub tradovate: TradovateForm,
     pub cmc: KeyForm,
     pub tiingo: KeyForm,
 }
@@ -77,6 +81,7 @@ impl Default for ApiKeysState {
             alpaca: AlpacaForm::default(),
             alpaca_sign_in: SignInForm::default(),
             oanda: OandaForm::default(),
+            tradovate: TradovateForm::default(),
             cmc: KeyForm::new(KeyOwner::CoinMarketCap),
             tiingo: KeyForm::new(KeyOwner::Tiingo),
         }
@@ -121,6 +126,22 @@ impl CredentialFormCopy for OandaCredentials {
 
     fn removed_message() -> &'static str {
         tr!("Credentials removed. Oanda charts need them to load.")
+    }
+
+    fn remove_error(error: String) -> String {
+        tr!("Could not remove the credentials: {error}", error = error)
+    }
+}
+
+impl CredentialFormCopy for TradovateCredentials {
+    const SOURCE: DataSource = DataSource::Tradovate;
+
+    fn saved_label() -> &'static str {
+        tr!("Credentials saved")
+    }
+
+    fn removed_message() -> &'static str {
+        tr!("Credentials removed. Futures charts need them to load.")
     }
 
     fn remove_error(error: String) -> String {
@@ -341,6 +362,7 @@ fn connection_status(outcome: Option<Result<(), ProviderError>>) -> StatusMessag
 pub(in crate::ui) enum KeyPage {
     Alpaca,
     Oanda,
+    Tradovate,
     CoinMarketCap,
     Tiingo,
 }
@@ -360,6 +382,10 @@ pub(in crate::ui) fn badge(keys: &mut ApiKeysState, page: KeyPage) -> (&'static 
         KeyPage::Oanda => {
             keys.oanda.load(OandaCredentialsStore::shared());
             keys.oanda.badge()
+        }
+        KeyPage::Tradovate => {
+            keys.tradovate.load(TradovateCredentialsStore::shared());
+            keys.tradovate.badge()
         }
         KeyPage::CoinMarketCap => {
             keys.cmc.load(ApiKeyStore::cmc());
@@ -383,6 +409,9 @@ pub(in crate::ui) fn credentials(ui: &mut egui::Ui, keys: &mut ApiKeysState, pag
             AlpacaSignInStore::shared(),
         ),
         KeyPage::Oanda => oanda_credentials(ui, &mut keys.oanda, OandaCredentialsStore::shared()),
+        KeyPage::Tradovate => {
+            tradovate_credentials(ui, &mut keys.tradovate, TradovateCredentialsStore::shared())
+        }
         KeyPage::CoinMarketCap => key_credentials(
             ui,
             &mut keys.cmc,
@@ -453,6 +482,27 @@ fn how_to_steps(ui: &mut egui::Ui, page: KeyPage) {
                 }),
             );
         }),
+        KeyPage::Tradovate => section(ui, tr!("Getting your credentials"), None, |ui| {
+            kit::steps(
+                ui,
+                &[
+                    Step::new(tr!("Open a Tradovate account.")).detail(tr!(
+                        "Tradovate's API needs a live account funded with at least $1,000 and its API Access add-on. Its market data needs a CME data subscription for API use, which costs more than one for Tradovate's own app."
+                    )),
+                    Step::new(tr!(
+                        "In Tradovate's Application Settings, open API Access and generate a key."
+                    )),
+                    Step::new(tr!(
+                        "Copy your username, password, the key's ID (CID) and its secret here."
+                    ))
+                    .detail(tr!("Tradovate only shows the secret once.")),
+                ],
+                Some(Opens {
+                    label: tr!("Open Tradovate\u{2019}s API documentation"),
+                    url: "https://api.tradovate.com/",
+                }),
+            );
+        }),
         KeyPage::Tiingo => section(ui, tr!("Getting your key"), None, |ui| {
             kit::steps(
                 ui,
@@ -506,6 +556,10 @@ pub fn alpaca_body(ui: &mut egui::Ui, keys: &mut ApiKeysState) {
 
 pub fn oanda_body(ui: &mut egui::Ui, keys: &mut ApiKeysState) {
     page_body(ui, keys, KeyPage::Oanda);
+}
+
+pub fn tradovate_body(ui: &mut egui::Ui, keys: &mut ApiKeysState) {
+    page_body(ui, keys, KeyPage::Tradovate);
 }
 
 pub fn coinmarketcap_body(ui: &mut egui::Ui, keys: &mut ApiKeysState) {
@@ -745,6 +799,108 @@ fn oanda_credentials(ui: &mut egui::Ui, form: &mut OandaForm, store: &OandaCrede
         }
     });
     // Both fields are needed, so nothing is saved until both are there.
+    form.save_if_due(ui.ctx(), store);
+}
+
+/// The credentials card of the Tradovate page: the account's login and the API key it generated.
+fn tradovate_credentials(
+    ui: &mut egui::Ui,
+    form: &mut TradovateForm,
+    store: &TradovateCredentialsStore,
+) {
+    form.load(store);
+    form.poll_test();
+    if form.is_testing() {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(150));
+    }
+    section(ui, tr!("API credentials"), None, |ui| {
+        card(ui, |ui| {
+            ui.vertical(|ui| {
+                kit::field_title(ui, tr!("Environment"));
+                let chosen = form.credentials.environment;
+                kit::segmented(
+                    ui,
+                    egui::Id::unique("tradovate-environment"),
+                    &TradovateEnvironment::ALL.map(|environment| {
+                        (environment, labels::tradovate_environment(environment))
+                    }),
+                    &mut form.credentials.environment,
+                );
+                if form.credentials.environment != chosen {
+                    form.autosave.touch();
+                }
+                kit::field_hint(
+                    ui,
+                    tr!("Choose Demo to sign in with a simulated account's login."),
+                );
+                ui.add_space(12.0);
+                let username = field(
+                    ui,
+                    "tradovate-username",
+                    tr!("Username"),
+                    None,
+                    "",
+                    &mut form.credentials.username,
+                    false,
+                );
+                form.autosave.watch(&username, false);
+                ui.add_space(12.0);
+                let password = field(
+                    ui,
+                    "tradovate-password",
+                    tr!("Password"),
+                    None,
+                    "",
+                    &mut form.credentials.password,
+                    true,
+                );
+                form.autosave.watch(&password, true);
+                ui.add_space(12.0);
+                let cid = field(
+                    ui,
+                    "tradovate-cid",
+                    tr!("API Key ID (CID)"),
+                    None,
+                    "",
+                    &mut form.credentials.cid,
+                    false,
+                );
+                form.autosave.watch(&cid, false);
+                ui.add_space(12.0);
+                let secret = field(
+                    ui,
+                    "tradovate-secret",
+                    tr!("API Secret"),
+                    Some(crate::platform::credential_stored_hint()),
+                    "",
+                    &mut form.credentials.secret,
+                    true,
+                );
+                form.autosave.watch(&secret, true);
+            });
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                if form.is_testing() {
+                    ui.add(LoadingIndicator::new().size(14.0));
+                } else if kit::sheet_button(ui, tr!("Test Connection"), false, form.can_save())
+                    .clicked()
+                {
+                    form.start_test(Some(ui.ctx()), |login| {
+                        crate::service::tradovate_test_connection(&login)
+                    });
+                }
+                if form.is_saved && destructive_button(ui, tr!("Remove Credentials")).clicked() {
+                    form.remove(store);
+                }
+            });
+        });
+        for status in form.statuses() {
+            ui.add_space(8.0);
+            status_message(ui, &status.text(), status.is_error);
+        }
+    });
+    // Every field is needed, so nothing is saved until all are there.
     form.save_if_due(ui.ctx(), store);
 }
 
@@ -1033,6 +1189,30 @@ mod tests {
     }
 
     #[test]
+    fn tradovate_saves_only_with_every_field_and_keeps_its_device() {
+        let store = TradovateCredentialsStore::with_backend(Box::new(MemoryBackend::default()));
+        let mut form = TradovateForm::default();
+        form.credentials.username = "trader".into();
+        form.credentials.password = "pw".into();
+        form.credentials.cid = "1234".into();
+        assert!(!form.can_save(), "the secret is missing");
+        form.credentials.secret = "s3cr3t".into();
+        form.credentials.environment = TradovateEnvironment::Demo;
+        assert!(form.can_save());
+        form.save(&store);
+        assert!(store.is_configured());
+
+        let mut reloaded = TradovateForm::default();
+        reloaded.load(&store);
+        assert_eq!(reloaded.credentials.environment, TradovateEnvironment::Demo);
+        let device = reloaded.credentials.device_id.clone();
+        assert!(!device.is_empty());
+        reloaded.credentials.password = "new".into();
+        reloaded.save(&store);
+        assert_eq!(store.credentials().device_id, device, "one device for good");
+    }
+
+    #[test]
     fn a_test_of_other_credentials_than_the_fields_hold_says_nothing() {
         let store = oanda_store();
         let mut form = OandaForm::default();
@@ -1065,6 +1245,7 @@ mod tests {
             for (key, section, page) in [
                 ("alpaca", SettingsSection::Alpaca, KeyPage::Alpaca),
                 ("oanda", SettingsSection::Oanda, KeyPage::Oanda),
+                ("tradovate", SettingsSection::Tradovate, KeyPage::Tradovate),
                 ("tiingo", SettingsSection::Tiingo, KeyPage::Tiingo),
                 (
                     "coinmarketcap",
@@ -1078,6 +1259,8 @@ mod tests {
                 let alpaca_sign_in =
                     AlpacaSignInStore::with_backend(Box::new(MemoryBackend::default()));
                 let oanda = oanda_store();
+                let tradovate =
+                    TradovateCredentialsStore::with_backend(Box::new(MemoryBackend::default()));
                 let cmc = cmc_store();
                 let tiingo =
                     ApiKeyStore::with_backend(TIINGO_KEY, Box::new(MemoryBackend::default()));
@@ -1093,6 +1276,9 @@ mod tests {
                                     alpaca_options(ui, &mut keys, &alpaca, &alpaca_sign_in)
                                 }
                                 KeyPage::Oanda => oanda_credentials(ui, &mut keys.oanda, &oanda),
+                                KeyPage::Tradovate => {
+                                    tradovate_credentials(ui, &mut keys.tradovate, &tradovate)
+                                }
                                 KeyPage::CoinMarketCap => key_credentials(
                                     ui,
                                     &mut keys.cmc,

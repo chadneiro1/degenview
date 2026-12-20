@@ -1,5 +1,5 @@
 //! API keys for the data providers that need one: Alpaca (key id + secret), Oanda (account id +
-//! access token), and CoinMarketCap and Tiingo (one key each, [`ApiKeyStore`]). Ports of `AlpacaCredentialsStore` and
+//! access token), Tradovate (the account's login and API key), and CoinMarketCap and Tiingo (one key each, [`ApiKeyStore`]). Ports of `AlpacaCredentialsStore` and
 //! `CoinMarketCapCredentialStore`, on the same Security-framework layer as the webhook secrets.
 //!
 //! Reading a key can raise a Keychain prompt, so `is_configured` asks only for the item's
@@ -14,6 +14,7 @@ use degenview_market::ports::credentials::AlpacaAuth;
 use degenview_market_core::DataSource;
 use degenview_market_core::lock::lock;
 use degenview_market_core::market::oanda::{OandaCredentials, OandaEnvironment};
+use degenview_market_core::market::tradovate::{TradovateCredentials, TradovateEnvironment};
 use serde::{Deserialize, Serialize};
 use std::sync::{Mutex, OnceLock};
 
@@ -22,6 +23,8 @@ const ALPACA_ACCOUNT: &str = "credentials-v1";
 const ALPACA_SIGN_IN_ACCOUNT: &str = "sign-in-v1";
 const OANDA_SERVICE: &str = "es.nico.degenview.oanda";
 const OANDA_ACCOUNT: &str = "credentials-v1";
+const TRADOVATE_SERVICE: &str = "es.nico.degenview.tradovate";
+const TRADOVATE_ACCOUNT: &str = "credentials-v1";
 const CMC_SERVICE: &str = "es.nico.degenview.coinmarketcap";
 const TIINGO_SERVICE: &str = "es.nico.degenview.tiingo";
 /// The account every single-key item is saved under.
@@ -304,6 +307,86 @@ impl OandaCredentialsStore {
     }
 }
 
+// MARK: Tradovate
+
+/// The Tradovate item is the login as JSON. Its `device_id` is made when the login is first saved
+/// and kept with it: Tradovate knows this computer by it.
+impl CredentialPair for TradovateCredentials {
+    type Record = Self;
+
+    fn record(&self) -> Self {
+        self.clone()
+    }
+
+    fn from_record(record: Self) -> Self {
+        record
+    }
+
+    fn fields(&self) -> (&str, &str) {
+        (&self.username, &self.secret)
+    }
+
+    /// The device the saved login signs in as stays the same: a new one each save would read to
+    /// Tradovate as a new computer.
+    fn kept_from_saved(&self, saved: &Self) -> Option<Self> {
+        Some(Self {
+            device_id: saved.device_id.clone(),
+            ..self.clone()
+        })
+    }
+
+    fn keeps_from_saved(&self) -> bool {
+        self.device_id.trim().is_empty()
+    }
+
+    /// The password is kept as typed: spaces may be part of it.
+    fn trimmed(&self) -> Self {
+        Self {
+            username: self.username.trim().to_owned(),
+            password: self.password.clone(),
+            cid: self.cid.trim().to_owned(),
+            secret: self.secret.trim().to_owned(),
+            environment: self.environment,
+            device_id: match self.device_id.trim() {
+                "" => new_device_id(),
+                id => id.to_owned(),
+            },
+        }
+    }
+
+    fn is_configured(&self) -> bool {
+        [&self.username, &self.cid, &self.secret]
+            .iter()
+            .all(|field| !field.trim().is_empty())
+            && !self.password.is_empty()
+    }
+}
+
+/// A name for this computer that Tradovate keeps: random, made once.
+fn new_device_id() -> String {
+    let high = getrandom::u64().unwrap_or_default();
+    let low = getrandom::u64().unwrap_or_default();
+    format!("degenview-{high:016x}{low:016x}")
+}
+
+const TRADOVATE_SHARED: Scope = Scope {
+    service: TRADOVATE_SERVICE,
+    shared_group: true,
+};
+
+pub type TradovateCredentialsStore = CredentialsStore<TradovateCredentials>;
+
+impl TradovateCredentialsStore {
+    pub fn with_backend(backend: Box<dyn KeyBackend>) -> Self {
+        Self::new(backend, TRADOVATE_SHARED, TRADOVATE_ACCOUNT, None)
+    }
+
+    pub fn shared() -> &'static Self {
+        static STORE: OnceLock<TradovateCredentialsStore> = OnceLock::new();
+        STORE.get_or_init(|| Self::with_backend(default_backend()))
+    }
+}
+
 /// Two fields saved together as one Keychain item.
 pub trait CredentialPair: Clone + Default + PartialEq {
     /// The item as stored, JSON in the Keychain: its shape belongs to the keychain, not to the
@@ -314,6 +397,19 @@ pub trait CredentialPair: Clone + Default + PartialEq {
     fn from_record(record: Self::Record) -> Self;
     fn fields(&self) -> (&str, &str);
     fn trimmed(&self) -> Self;
+
+    /// What of the saved credentials goes on into these when they are saved: a part the app
+    /// makes rather than the person types, which the form does not hold. `None` when nothing
+    /// does, so the saved item is not read for it.
+    fn kept_from_saved(&self, saved: &Self) -> Option<Self> {
+        let _ = saved;
+        None
+    }
+
+    /// Whether [`Self::kept_from_saved`] has anything to take.
+    fn keeps_from_saved(&self) -> bool {
+        false
+    }
 
     fn is_configured(&self) -> bool {
         let (first, second) = self.fields();
@@ -410,7 +506,11 @@ impl<C: CredentialPair> CredentialsStore<C> {
     /// Saves trimmed credentials. Incomplete credentials remove the saved item. Saving what is
     /// saved already is not a change to the key.
     pub fn save(&self, credentials: &C) -> Result<(), SecretStoreError> {
-        let normalized = credentials.trimmed();
+        let kept = credentials
+            .keeps_from_saved()
+            .then(|| credentials.kept_from_saved(&self.credentials()))
+            .flatten();
+        let normalized = kept.as_ref().unwrap_or(credentials).trimmed();
         let mut cache = lock(&self.cache);
         let saved = normalized.is_configured().then_some(&normalized);
         let before = match (&cache.credentials, cache.exists) {
@@ -571,6 +671,12 @@ pub const OANDA_ACCOUNT_ID_ENV: &str = "DEGENVIEW_OANDA_ACCOUNT_ID";
 pub const OANDA_ACCESS_TOKEN_ENV: &str = "DEGENVIEW_OANDA_ACCESS_TOKEN";
 /// `live` (the default) or `practice`.
 pub const OANDA_ENVIRONMENT_ENV: &str = "DEGENVIEW_OANDA_ENVIRONMENT";
+pub const TRADOVATE_USERNAME_ENV: &str = "DEGENVIEW_TRADOVATE_USERNAME";
+pub const TRADOVATE_PASSWORD_ENV: &str = "DEGENVIEW_TRADOVATE_PASSWORD";
+pub const TRADOVATE_CID_ENV: &str = "DEGENVIEW_TRADOVATE_CID";
+pub const TRADOVATE_SECRET_ENV: &str = "DEGENVIEW_TRADOVATE_SECRET";
+/// `live` (the default) or `demo`.
+pub const TRADOVATE_ENVIRONMENT_ENV: &str = "DEGENVIEW_TRADOVATE_ENVIRONMENT";
 pub const CMC_API_KEY_ENV: &str = "DEGENVIEW_CMC_API_KEY";
 pub const TIINGO_API_KEY_ENV: &str = "DEGENVIEW_TIINGO_API_KEY";
 
@@ -649,6 +755,7 @@ fn holder(source: DataSource) -> Option<&'static dyn KeyHolder> {
     match source {
         DataSource::Alpaca => Some(&AlpacaLogin),
         DataSource::Oanda => Some(OandaCredentialsStore::shared()),
+        DataSource::Tradovate => Some(TradovateCredentialsStore::shared()),
         DataSource::CoinMarketCap => Some(ApiKeyStore::cmc()),
         DataSource::Tiingo => Some(ApiKeyStore::tiingo()),
         _ => None,
@@ -797,6 +904,44 @@ pub fn oanda_credentials() -> Option<OandaCredentials> {
     })
 }
 
+pub fn tradovate_credentials() -> Option<TradovateCredentials> {
+    tradovate_credentials_with(TradovateCredentialsStore::shared(), &|name| {
+        std::env::var(name).ok()
+    })
+}
+
+/// The Tradovate login to send: what the user saved in Settings, else the environment.
+pub fn tradovate_credentials_with(
+    store: &TradovateCredentialsStore,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Option<TradovateCredentials> {
+    if store.is_configured() {
+        let saved = store.credentials();
+        if saved.is_configured() {
+            return Some(saved);
+        }
+    }
+    tradovate_from_env(env)
+}
+
+/// The Tradovate login the environment holds, on the environment it names (a misspelt one is
+/// refused rather than sent to the live host). Its device is named for the account, so it stays
+/// the same from one run to the next.
+fn tradovate_from_env(env: &dyn Fn(&str) -> Option<String>) -> Option<TradovateCredentials> {
+    let username = non_empty(env(TRADOVATE_USERNAME_ENV))?;
+    Some(TradovateCredentials {
+        device_id: format!("degenview-env-{username}"),
+        username,
+        password: env(TRADOVATE_PASSWORD_ENV).filter(|password| !password.is_empty())?,
+        cid: non_empty(env(TRADOVATE_CID_ENV))?,
+        secret: non_empty(env(TRADOVATE_SECRET_ENV))?,
+        environment: match non_empty(env(TRADOVATE_ENVIRONMENT_ENV)) {
+            Some(name) => TradovateEnvironment::parse(&name)?,
+            None => TradovateEnvironment::default(),
+        },
+    })
+}
+
 /// The CoinMarketCap key to send: the saved one, else the environment.
 pub fn cmc_api_key_with(
     store: &ApiKeyStore,
@@ -828,6 +973,7 @@ fn from_environment_with(source: DataSource, env: &dyn Fn(&str) -> Option<String
     match source {
         DataSource::Alpaca => alpaca_from_env(env).is_some(),
         DataSource::Oanda => oanda_from_env(env).is_some(),
+        DataSource::Tradovate => tradovate_from_env(env).is_some(),
         DataSource::CoinMarketCap => non_empty(env(CMC_API_KEY_ENV)).is_some(),
         DataSource::Tiingo => non_empty(env(TIINGO_API_KEY_ENV)).is_some(),
         _ => false,
@@ -1596,6 +1742,7 @@ mod tests {
         for source in [
             DataSource::Alpaca,
             DataSource::Oanda,
+            DataSource::Tradovate,
             DataSource::CoinMarketCap,
             DataSource::Tiingo,
         ] {
@@ -1610,6 +1757,7 @@ mod tests {
                 source,
                 DataSource::Alpaca
                     | DataSource::Oanda
+                    | DataSource::Tradovate
                     | DataSource::CoinMarketCap
                     | DataSource::Tiingo
             );

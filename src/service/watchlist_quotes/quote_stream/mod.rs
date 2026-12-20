@@ -187,6 +187,7 @@ mod tests {
     impl QuoteStream for Local {
         fn open(&self, products: &[VenueSymbol]) -> (Session, TickParser) {
             let session = Session {
+                sign_in: None,
                 url: format!("ws://127.0.0.1:{}", self.0),
                 host: "127.0.0.1".to_owned(),
                 port: self.0,

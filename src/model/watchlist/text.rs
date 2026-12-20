@@ -385,6 +385,16 @@ fn instrument_from(token: &str, us_stocks: DataSource) -> Result<WatchlistInstru
             }
             Ok(item(source, &symbol, &symbol.replace('_', "/"), &symbol))
         }
+        DataSource::Tradovate => {
+            let symbol = source.display_symbol(&rest);
+            let Some(product) = source.contract(&symbol) else {
+                return Err(tr!(
+                    "Tradovate futures are written like @ES for the continuous contract or ESZ6 for a month"
+                )
+                .to_owned());
+            };
+            Ok(item(source, &symbol, product.name, &symbol))
+        }
         DataSource::Tiingo => {
             let symbol = source.display_symbol(&rest);
             if source.quote_asset(&rest).is_none() {

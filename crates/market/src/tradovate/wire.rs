@@ -18,7 +18,8 @@ use super::auth::Token;
 use crate::error::{ErrorKind, ProviderError};
 use crate::ports::socket::{Conversation, Heard, Step};
 use crate::venue::socket::Keepalive;
-use degenview_market_core::DataSource;
+use degenview_market_core::market::tradovate::TradovateCredentials;
+use degenview_market_core::{DataSource, Timeframe};
 use serde_json::Value;
 use std::time::Duration;
 
@@ -122,6 +123,15 @@ impl Tradovate {
             }
             other => other,
         }
+    }
+
+    /// Settings ▸ Tradovate ▸ Test Connection: a sign-in with the login typed on the page, saved or
+    /// not, then the newest minutes of the E-mini S&P 500, which only an account whose API access
+    /// has CME's market data is given.
+    pub fn test_connection(&self, login: &TradovateCredentials) -> Result<(), ProviderError> {
+        let token = self.auth.token_for(login)?;
+        let body = super::klines::chart_body("@ES", Timeframe::MINUTE_1, 2, None);
+        self.chart_with(&token, &body).map(|_| ())
     }
 
     fn chart_with(&self, token: &Token, body: &Value) -> Result<Vec<Value>, ProviderError> {

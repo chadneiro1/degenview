@@ -318,6 +318,7 @@ impl Chart {
             | DataSource::Yahoo
             | DataSource::Oanda
             | DataSource::Tiingo
+            | DataSource::Tradovate
             | DataSource::Biquote
             | DataSource::Deriv
             | DataSource::Vci

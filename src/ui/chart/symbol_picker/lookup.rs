@@ -396,6 +396,7 @@ mod tests {
                 "Tiingo",
                 "Oanda",
                 "biquote",
+                "Tradovate",
                 "Deriv"
             ]
         );

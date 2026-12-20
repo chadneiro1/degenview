@@ -19,8 +19,8 @@ use degenview_data_core::{MemoryStore, ObservationStore, StoreError, SymbolDefin
 use degenview_market_core::VenueSymbol;
 use degenview_market_core::lock::lock;
 use degenview_market_core::market::oanda::OandaCredentials;
-use degenview_market_core::market::tradovate::TradovateCredentials;
 use degenview_market_core::market::quote::SourceQuote;
+use degenview_market_core::market::tradovate::TradovateCredentials;
 use degenview_market_core::{DataSource, Kline};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -385,7 +385,9 @@ impl Socket for FakeSocket {
             .unwrap_or_else(|| Err(Error::Network("no conversation left".to_owned())));
         let mut sent = Vec::new();
         let mut heard = Vec::new();
-        let mut messages = script.inspect_err(|_| lock(&self.conversed).push(Vec::new()))?.into_iter();
+        let mut messages = script
+            .inspect_err(|_| lock(&self.conversed).push(Vec::new()))?
+            .into_iter();
         let mut result = Ok(());
         'steps: for step in conversation.steps {
             sent.extend(step.send.map(str::to_owned));

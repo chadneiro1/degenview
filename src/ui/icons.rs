@@ -182,6 +182,8 @@ pub enum Icon {
     AlpacaMark,
     /// OANDA's mark: a check of three leaning bars.
     OandaMark,
+    /// Futures, our own mark and no provider's: two candles, the second taller.
+    FuturesMark,
     /// CoinMarketCap's mark: a ring open at the lower right, and inside it a wave of two peaks
     /// whose last stroke curls up and out to the ring.
     CoinMarketCapMark,
@@ -2523,6 +2525,27 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             line(&[p(2.0, 6.4), p(6.2, 13.4), p(10.8, 3.4)]);
             line(&[p(11.8, 8.2), p(14.4, 2.6)]);
         }
+        // Two candles, wick and body, the second the taller.
+        Icon::FuturesMark => {
+            line(&[p(5.0, 2.6), p(5.0, 5.4)]);
+            line(&[
+                p(3.4, 5.4),
+                p(6.6, 5.4),
+                p(6.6, 10.4),
+                p(3.4, 10.4),
+                p(3.4, 5.4),
+            ]);
+            line(&[p(5.0, 10.4), p(5.0, 13.0)]);
+            line(&[p(11.0, 1.6), p(11.0, 3.8)]);
+            line(&[
+                p(9.4, 3.8),
+                p(12.6, 3.8),
+                p(12.6, 11.6),
+                p(9.4, 11.6),
+                p(9.4, 3.8),
+            ]);
+            line(&[p(11.0, 11.6), p(11.0, 14.4)]);
+        }
         // The ring is open at the lower right, and the wave's last stroke drops to a valley and
         // rises up and out through the opening.
         Icon::CoinMarketCapMark => {
@@ -2752,6 +2775,7 @@ mod tests {
             ChartUptrend,
             AlpacaMark,
             OandaMark,
+            FuturesMark,
             CoinMarketCapMark,
             SecEdgarMark,
             TiingoMark,
@@ -3051,6 +3075,7 @@ mod tests {
             Icon::GraphicsCard,
             Icon::AlpacaMark,
             Icon::OandaMark,
+            Icon::FuturesMark,
             Icon::TiingoMark,
             Icon::CoinMarketCapMark,
             Icon::SecEdgarMark,

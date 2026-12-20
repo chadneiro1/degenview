@@ -26474,3 +26474,74 @@ msgstr "Sin niveles de comisión"
 msgctxt "badge on a broker that only takes customers in the United States"
 msgid "US only"
 msgstr "Solo EE. UU."
+
+msgid "API Key ID (CID)"
+msgstr "ID de clave de API (CID)"
+
+msgid "API Secret"
+msgstr "Secreto de API"
+
+msgid "Add your Tradovate login and API key to search and chart CME futures."
+msgstr "Añade tu inicio de sesión de Tradovate y tu clave de API para buscar futuros de CME y ver sus gráficos."
+
+msgid "CME futures"
+msgstr "Futuros de CME"
+
+msgid "CME, CBOT, NYMEX and COMEX futures, live, with minute history"
+msgstr "Futuros de CME, CBOT, NYMEX y COMEX, en directo y con historial por minutos"
+
+msgid "Choose Demo to sign in with a simulated account's login."
+msgstr "Elige Demo para iniciar sesión con los datos de una cuenta simulada."
+
+msgid "Connect your Tradovate account to chart CME futures in DegenView."
+msgstr "Conecta tu cuenta de Tradovate para ver gráficos de futuros de CME en DegenView."
+
+msgid "Continuous contracts such as @ES, and every contract month"
+msgstr "Contratos continuos como @ES y cada mes de contrato"
+
+msgid "Copy your username, password, the key's ID (CID) and its secret here."
+msgstr "Copia aquí tu usuario, tu contraseña, el ID de la clave (CID) y su secreto."
+
+msgid "Credentials removed. Futures charts need them to load."
+msgstr "Credenciales eliminadas. Los gráficos de futuros las necesitan para cargarse."
+
+msgid "Funded account"
+msgstr "Cuenta con fondos"
+
+msgid "Futures such as the E-mini S&P 500, crude oil and gold come from your own Tradovate account. Its API needs a funded live account, the API Access add-on and a CME data subscription for API use, all paid to Tradovate."
+msgstr "Los futuros como el E-mini S&P 500, el crudo y el oro vienen de tu propia cuenta de Tradovate. Su API necesita una cuenta real con fondos, el complemento API Access y una suscripción a datos de CME para uso por API, todo de pago a Tradovate."
+
+msgid "In Tradovate's Application Settings, open API Access and generate a key."
+msgstr "En los ajustes de la aplicación de Tradovate, abre API Access y genera una clave."
+
+msgid "Open Tradovate’s API documentation"
+msgstr "Abrir la documentación de la API de Tradovate"
+
+msgid "Open a Tradovate account."
+msgstr "Abre una cuenta de Tradovate."
+
+msgid "Paid"
+msgstr "De pago"
+
+msgid "Set up Tradovate to search futures"
+msgstr "Configura Tradovate para buscar futuros"
+
+msgid "Tradovate futures are written like @ES for the continuous contract or ESZ6 for a month"
+msgstr "Los futuros de Tradovate se escriben como @ES para el contrato continuo o ESZ6 para un mes"
+
+msgid "Tradovate only shows the secret once."
+msgstr "Tradovate solo muestra el secreto una vez."
+
+msgid "Tradovate's API needs a live account funded with at least $1,000 and its API Access add-on. Its market data needs a CME data subscription for API use, which costs more than one for Tradovate's own app."
+msgstr "La API de Tradovate necesita una cuenta real con al menos 1.000 $ y su complemento API Access. Sus datos de mercado necesitan una suscripción a datos de CME para uso por API, que cuesta más que una para la propia aplicación de Tradovate."
+
+msgid "Username"
+msgstr "Usuario"
+
+msgctxt "Tradovate environment"
+msgid "Demo"
+msgstr "Demo"
+
+msgctxt "Tradovate environment"
+msgid "Live"
+msgstr "Real"

@@ -18,7 +18,10 @@ const HITS: usize = 30;
 const SUGGESTIONS: usize = 20;
 
 /// A contract search names no market: a refusal is the token's.
-const STATUSES: Statuses = &[(401, ErrorKind::Unauthorized), (403, ErrorKind::Unauthorized)];
+const STATUSES: Statuses = &[
+    (401, ErrorKind::Unauthorized),
+    (403, ErrorKind::Unauthorized),
+];
 
 fn product_hit(product: &Contract) -> SearchResult {
     SearchResult::new(
@@ -74,7 +77,12 @@ impl SymbolSearch for Tradovate {
         Ok(Found::ranked(hits, query.to_uppercase(), Cut::First(HITS)))
     }
 
+    /// The products, while a login is saved: without one no chart of them would open, and the
+    /// picker says how to set Tradovate up instead.
     fn known_tickers(&self, query: &str) -> Found {
+        if !self.auth.has_login() {
+            return Found::none();
+        }
         let query = query.trim();
         let hits = tradovate::matching(query).map(product_hit).collect();
         Found::ranked(hits, query.to_uppercase(), Cut::First(HITS))
@@ -87,10 +95,13 @@ mod tests {
 
     #[test]
     fn a_suggested_month_is_named_for_its_product_and_odd_names_are_left_out() {
-        let hits = parse_suggestions(r#"[{"id":1,"name":"ESZ6"},{"id":2,"name":"ESZ6-ESH7"}]"#)
-            .unwrap();
+        let hits =
+            parse_suggestions(r#"[{"id":1,"name":"ESZ6"},{"id":2,"name":"ESZ6-ESH7"}]"#).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].full_symbol, "ESZ6");
-        assert_eq!(hits[0].symbol, format!("ESZ6{NAME_SEPARATOR}E-mini S&P 500"));
+        assert_eq!(
+            hits[0].symbol,
+            format!("ESZ6{NAME_SEPARATOR}E-mini S&P 500")
+        );
     }
 }

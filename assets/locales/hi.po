@@ -26570,3 +26570,74 @@ msgstr "बिना फ़ीस टियर के"
 msgctxt "badge on a broker that only takes customers in the United States"
 msgid "US only"
 msgstr "केवल अमेरिका"
+
+msgid "API Key ID (CID)"
+msgstr "API कुंजी ID (CID)"
+
+msgid "API Secret"
+msgstr "API सीक्रेट"
+
+msgid "Add your Tradovate login and API key to search and chart CME futures."
+msgstr "CME फ़्यूचर्स खोजने और उनके चार्ट देखने के लिए अपना Tradovate लॉगिन और API कुंजी जोड़ें।"
+
+msgid "CME futures"
+msgstr "CME फ़्यूचर्स"
+
+msgid "CME, CBOT, NYMEX and COMEX futures, live, with minute history"
+msgstr "CME, CBOT, NYMEX और COMEX फ़्यूचर्स, लाइव, मिनट-दर-मिनट इतिहास के साथ"
+
+msgid "Choose Demo to sign in with a simulated account's login."
+msgstr "सिम्युलेटेड खाते के लॉगिन से साइन इन करने के लिए डेमो चुनें।"
+
+msgid "Connect your Tradovate account to chart CME futures in DegenView."
+msgstr "DegenView में CME फ़्यूचर्स के चार्ट देखने के लिए अपना Tradovate खाता कनेक्ट करें।"
+
+msgid "Continuous contracts such as @ES, and every contract month"
+msgstr "@ES जैसे लगातार कॉन्ट्रैक्ट, और हर कॉन्ट्रैक्ट महीना"
+
+msgid "Copy your username, password, the key's ID (CID) and its secret here."
+msgstr "अपना यूज़रनेम, पासवर्ड, कुंजी की ID (CID) और उसका सीक्रेट यहाँ कॉपी करें।"
+
+msgid "Credentials removed. Futures charts need them to load."
+msgstr "क्रेडेंशियल हटा दिए गए। फ़्यूचर्स चार्ट लोड करने के लिए इनकी ज़रूरत है।"
+
+msgid "Funded account"
+msgstr "फ़ंड वाला खाता"
+
+msgid "Futures such as the E-mini S&P 500, crude oil and gold come from your own Tradovate account. Its API needs a funded live account, the API Access add-on and a CME data subscription for API use, all paid to Tradovate."
+msgstr "E-mini S&P 500, कच्चा तेल और सोना जैसे फ़्यूचर्स आपके अपने Tradovate खाते से आते हैं। इसके API के लिए फ़ंड वाला लाइव खाता, API Access ऐड-ऑन और API इस्तेमाल के लिए CME डेटा सदस्यता चाहिए, जिन सबका भुगतान Tradovate को होता है।"
+
+msgid "In Tradovate's Application Settings, open API Access and generate a key."
+msgstr "Tradovate की Application Settings में API Access खोलें और एक कुंजी बनाएँ।"
+
+msgid "Open Tradovate’s API documentation"
+msgstr "Tradovate का API दस्तावेज़ खोलें"
+
+msgid "Open a Tradovate account."
+msgstr "Tradovate खाता खोलें।"
+
+msgid "Paid"
+msgstr "सशुल्क"
+
+msgid "Set up Tradovate to search futures"
+msgstr "फ़्यूचर्स खोजने के लिए Tradovate सेट अप करें"
+
+msgid "Tradovate futures are written like @ES for the continuous contract or ESZ6 for a month"
+msgstr "Tradovate फ़्यूचर्स ऐसे लिखे जाते हैं: लगातार कॉन्ट्रैक्ट के लिए @ES या किसी महीने के लिए ESZ6"
+
+msgid "Tradovate only shows the secret once."
+msgstr "Tradovate सीक्रेट सिर्फ़ एक बार दिखाता है।"
+
+msgid "Tradovate's API needs a live account funded with at least $1,000 and its API Access add-on. Its market data needs a CME data subscription for API use, which costs more than one for Tradovate's own app."
+msgstr "Tradovate के API के लिए कम से कम $1,000 वाला लाइव खाता और उसका API Access ऐड-ऑन चाहिए। इसके मार्केट डेटा के लिए API इस्तेमाल वाली CME डेटा सदस्यता चाहिए, जो Tradovate के अपने ऐप वाली सदस्यता से महँगी है।"
+
+msgid "Username"
+msgstr "यूज़रनेम"
+
+msgctxt "Tradovate environment"
+msgid "Demo"
+msgstr "डेमो"
+
+msgctxt "Tradovate environment"
+msgid "Live"
+msgstr "लाइव"

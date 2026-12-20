@@ -98,7 +98,13 @@ impl Auth {
             .credentials
             .tradovate()
             .ok_or_else(|| ProviderError::new(DataSource::Tradovate, ErrorKind::MissingKey))?;
-        let key = login_key(&login);
+        self.token_for(&login)
+    }
+
+    /// A token for `login`, saved or not. It is the one held for the saved login when `login` is
+    /// that, and it is kept as the one held, so a login tested and then saved signs in once.
+    pub(super) fn token_for(&self, login: &TradovateCredentials) -> Result<Token, ProviderError> {
+        let key = login_key(login);
         let now_ms = self.clock.now_ms();
         let mut state = lock(&self.state);
         let held = state.token.take().filter(|token| token.login == key);
@@ -123,7 +129,7 @@ impl Auth {
             ));
         }
         let ticket = state.penalty.take().map(|penalty| penalty.ticket);
-        match self.sign_in(&login, ticket.as_deref())? {
+        match self.sign_in(login, ticket.as_deref())? {
             SignedIn::Token(token) => {
                 state.token = Some(token.clone());
                 Ok(token)
@@ -139,6 +145,11 @@ impl Auth {
                 ))
             }
         }
+    }
+
+    /// Whether a login is saved, right or wrong.
+    pub(super) fn has_login(&self) -> bool {
+        self.credentials.tradovate().is_some()
     }
 
     /// Forgets the token held: Tradovate refused it.
@@ -198,7 +209,10 @@ fn cid(text: &str) -> Value {
 enum SignedIn {
     Token(Token),
     /// Tradovate wants the next attempt `seconds` later, with `ticket`.
-    Wait { ticket: String, seconds: i64 },
+    Wait {
+        ticket: String,
+        seconds: i64,
+    },
 }
 
 /// What a status other than 200 means, else the body as JSON.
@@ -220,7 +234,10 @@ fn read_sign_in(answer: &Answer, login: &TradovateCredentials) -> Result<SignedI
     if let Some(ticket) = value.get("p-ticket").and_then(Value::as_str) {
         if value.get("p-captcha").and_then(Value::as_bool) == Some(true) {
             // Only a person can go on, on Tradovate's own site.
-            return Err(ProviderError::new(DataSource::Tradovate, ErrorKind::Blocked));
+            return Err(ProviderError::new(
+                DataSource::Tradovate,
+                ErrorKind::Blocked,
+            ));
         }
         let seconds = value.get("p-time").and_then(Value::as_i64).unwrap_or(60);
         return Ok(SignedIn::Wait {

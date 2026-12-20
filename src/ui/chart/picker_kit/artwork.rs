@@ -52,7 +52,9 @@ fn supports_ticker_icon_lookup(source: DataSource) -> bool {
         // Emblems put together from its code.
         | DataSource::Deriv
         | DataSource::Oanda
-        | DataSource::Tiingo => true,
+        | DataSource::Tiingo
+        // Futures wear their index, metal, energy or currency; the rest a monogram.
+        | DataSource::Tradovate => true,
         // A prediction market brings its own artwork, a formula trades no one asset, and a name of
         // the user's own is no ticker to look up, and must not be sent to an icon service.
         DataSource::Polymarket

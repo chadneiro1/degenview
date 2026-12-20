@@ -50,6 +50,7 @@ impl ChangeBasis {
             | DataSource::Moex
             | DataSource::Biquote
             | DataSource::Formula
+            | DataSource::Tradovate
             | DataSource::Custom => Self::PreviousClose,
             DataSource::Polymarket | DataSource::Kalshi | DataSource::CoinMarketCap => Self::Window,
         }
@@ -295,6 +296,8 @@ pub fn refresh_interval_secs(source: DataSource) -> u64 {
         | DataSource::Robinhood
         | DataSource::DexScreener
         | DataSource::Hyperliquid
+        // Every market is a conversation on a socket of its own: a sign-in and its newest hours.
+        | DataSource::Tradovate
         // A request for every leg.
         | DataSource::Formula => 10,
         DataSource::CoinGecko | DataSource::Polymarket | DataSource::Kalshi => 30,
@@ -350,7 +353,10 @@ pub fn maximum_age_secs(source: DataSource) -> i64 {
         | DataSource::Biquote
         | DataSource::Vci
         | DataSource::Moex => 45,
-        DataSource::DexScreener | DataSource::Hyperliquid | DataSource::Formula => 60,
+        DataSource::DexScreener
+        | DataSource::Hyperliquid
+        | DataSource::Tradovate
+        | DataSource::Formula => 60,
         // Coinbase is refreshed from REST every 30 seconds when the socket has been quiet, and
         // Deriv is polled that often.
         DataSource::Coinbase | DataSource::Deriv => 90,

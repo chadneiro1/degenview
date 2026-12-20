@@ -70,10 +70,10 @@ pub(super) fn parse_bars(entries: &[Value], step_ms: i64) -> Result<Vec<Kline>, 
         .filter_map(|entry| entry.get("bars")?.as_array())
         .flatten()
     {
-        candles.push(
-            parse_bar(bar, step_ms)
-                .ok_or_else(|| ProviderError::malformed(DataSource::Tradovate, "unreadable bar"))?,
-        );
+        candles
+            .push(parse_bar(bar, step_ms).ok_or_else(|| {
+                ProviderError::malformed(DataSource::Tradovate, "unreadable bar")
+            })?);
     }
     candles.sort_by_key(|candle| candle.open_time);
     // A bar sent again as it formed: the last word on it stands.

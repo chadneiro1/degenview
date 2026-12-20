@@ -9,8 +9,8 @@
 use super::Tradovate;
 use super::klines::{chart_body, parse_bar};
 use super::wire::{self, KEEPALIVE, authorize, chart_entries, messages, request};
-use crate::venue::socket::{Frame, SignIn};
 use crate::venue::socket::Session;
+use crate::venue::socket::{Frame, SignIn};
 use crate::venue::streams::{CandleSockets, CandleStream};
 use degenview_market_core::lock::lock;
 use degenview_market_core::{DataSource, Kline, Listing, Timeframe, VenueSymbol};
@@ -23,7 +23,8 @@ use std::time::Duration;
 /// the connection is Tradovate's heartbeat's to vouch for.
 const MAX_DATA_SILENCE: Duration = Duration::from_secs(900);
 
-/// The charts one connection follows. Tradovate allows more; a workspace has a handful.
+/// The charts one connection follows; more take more connections, which Tradovate allows fifty
+/// of. A workspace has a handful.
 const MAX_CHARTS: usize = 50;
 
 /// The number of the request for `symbols[index]`: the sign-in is 0.
@@ -46,7 +47,10 @@ impl Reader {
             let Some(id) = message.get("i").and_then(Value::as_i64) else {
                 continue;
             };
-            let Some(symbol) = usize::try_from(id - 1).ok().and_then(|i| self.symbols.get(i)) else {
+            let Some(symbol) = usize::try_from(id - 1)
+                .ok()
+                .and_then(|i| self.symbols.get(i))
+            else {
                 continue;
             };
             let answer = message.get("d");
@@ -90,10 +94,39 @@ impl CandleStream for Tradovate {
         if !DataSource::Tradovate.natives().contains(&base) {
             return None;
         }
-        let symbols: Vec<VenueSymbol> = symbols.iter().take(MAX_CHARTS).cloned().collect();
+        let chunks: Vec<Vec<VenueSymbol>> = symbols.chunks(MAX_CHARTS).map(<[_]>::to_vec).collect();
+        let sessions = chunks
+            .iter()
+            .enumerate()
+            .map(|(number, chunk)| self.session(chunk, number * MAX_CHARTS, base))
+            .collect();
+        // One reader for every connection: a request's number is that of its market among them
+        // all, so an answer read from any connection names the right one.
+        let reader = Reader {
+            symbols: symbols.iter().map(|s| s.as_str().to_owned()).collect(),
+            step_ms: base.nominal_ms(),
+            subscriptions: Mutex::default(),
+        };
+        Some(CandleSockets {
+            sessions,
+            markets: Some(chunks),
+            parse: Arc::new(move |frame: Frame<'_>| {
+                frame
+                    .text()
+                    .map(|text| reader.read(text))
+                    .unwrap_or_default()
+            }),
+        })
+    }
+}
+
+impl Tradovate {
+    /// One connection following `symbols`, the markets from `first` on among those asked for,
+    /// signed in afresh at each connect.
+    fn session(&self, symbols: &[VenueSymbol], first: usize, base: Timeframe) -> Session {
         let auth = Arc::clone(&self.auth);
         let sign_in: SignIn = Arc::new(move || auth.token().ok().map(|token| authorize(&token.md)));
-        let session = Session {
+        Session {
             url: wire::URL.to_owned(),
             host: wire::HOST.to_owned(),
             port: wire::PORT,
@@ -104,26 +137,14 @@ impl CandleStream for Tradovate {
                 .map(|(index, symbol)| {
                     request(
                         "md/getChart",
-                        request_id(index),
+                        request_id(first + index),
                         &chart_body(symbol.as_str(), base, 2, None),
                     )
                 })
                 .collect(),
             max_data_silence: MAX_DATA_SILENCE,
             keepalive: KEEPALIVE,
-        };
-        let reader = Reader {
-            symbols: symbols.iter().map(|s| s.as_str().to_owned()).collect(),
-            step_ms: base.nominal_ms(),
-            subscriptions: Mutex::default(),
-        };
-        Some(CandleSockets {
-            sessions: vec![session],
-            markets: Some(vec![symbols]),
-            parse: Arc::new(move |frame: Frame<'_>| {
-                frame.text().map(|text| reader.read(text)).unwrap_or_default()
-            }),
-        })
+        }
     }
 }
 
@@ -138,7 +159,11 @@ mod tests {
             step_ms: 60_000,
             subscriptions: Mutex::default(),
         };
-        assert!(reader.read(r#"a[{"s":200,"i":1,"d":{"historicalId":7,"realtimeId":7}}]"#).is_empty());
+        assert!(
+            reader
+                .read(r#"a[{"s":200,"i":1,"d":{"historicalId":7,"realtimeId":7}}]"#)
+                .is_empty()
+        );
         reader.read(r#"a[{"s":200,"i":2,"d":{"historicalId":9,"realtimeId":9}}]"#);
         let bar = |id: i64, close: f64| {
             format!(
@@ -151,6 +176,9 @@ mod tests {
         assert_eq!(es[0].1.close, 6000.25);
         assert_eq!(es[0].1.volume, 7.0);
         assert_eq!(reader.read(&bar(9, 21000.0))[0].0, "@NQ");
-        assert!(reader.read(&bar(5, 1.0)).is_empty(), "a chart nobody asked for");
+        assert!(
+            reader.read(&bar(5, 1.0)).is_empty(),
+            "a chart nobody asked for"
+        );
     }
 }
