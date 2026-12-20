@@ -45,6 +45,9 @@ pub enum DataSource {
     Yahoo,
     Oanda,
     Tiingo,
+    /// CME Group futures through a Tradovate account's market data
+    /// ([`crate::market::tradovate`]): `@ES` and `ESZ6`.
+    Tradovate,
     Biquote,
     /// Deriv's synthetic indices ([`crate::market::deriv`]): prices Deriv generates itself, trading
     /// around the clock.
@@ -87,6 +90,7 @@ impl DataSource {
             Self::Yahoo => "Yahoo Finance",
             Self::Oanda => "Oanda",
             Self::Tiingo => "Tiingo",
+            Self::Tradovate => "Tradovate",
             Self::Biquote => "biquote",
             Self::Deriv => "Deriv",
             Self::Vci => "Vietcap",
@@ -122,6 +126,7 @@ impl DataSource {
             Self::Yahoo => "YAHOO",
             Self::Oanda => "OANDA",
             Self::Tiingo => "TIINGO",
+            Self::Tradovate => "TRADOVATE",
             Self::Biquote => "BIQUOTE",
             Self::Deriv => "DERIV",
             Self::Vci => "VCI",
@@ -136,7 +141,7 @@ impl DataSource {
     }
 
     /// Every source, in the order the pickers list them.
-    pub const ALL: [DataSource; 29] = [
+    pub const ALL: [DataSource; 30] = [
         DataSource::Binance,
         DataSource::Coinbase,
         DataSource::Okx,
@@ -156,6 +161,7 @@ impl DataSource {
         DataSource::Yahoo,
         DataSource::Oanda,
         DataSource::Tiingo,
+        DataSource::Tradovate,
         DataSource::Biquote,
         DataSource::Deriv,
         DataSource::Vci,
@@ -202,7 +208,8 @@ impl DataSource {
             | Self::Bitstamp
             | Self::Robinhood
             | Self::Hyperliquid
-            | Self::Deriv => Some(30 * SECOND),
+            | Self::Deriv
+            | Self::Tradovate => Some(30 * SECOND),
             Self::Alpaca
             | Self::Yahoo
             | Self::Vci
@@ -351,11 +358,14 @@ impl DataSource {
             .flatten()
     }
 
-    /// The future or currency pair `symbol` names on this source: Yahoo's `GC=F` and `EURUSD=X`.
+    /// The future or currency pair `symbol` names on this source: Yahoo's `GC=F` and `EURUSD=X`,
+    /// Tradovate's `@ES` and `ESZ6`.
     pub fn contract(self, symbol: &str) -> Option<&'static Contract> {
-        (self == Self::Yahoo)
-            .then(|| contract::find(symbol))
-            .flatten()
+        match self {
+            Self::Yahoo => contract::find(symbol),
+            Self::Tradovate => crate::market::tradovate::find(symbol),
+            _ => None,
+        }
     }
 
     /// The venue's name beside its option chains and contracts. Alpaca's
@@ -485,6 +495,7 @@ impl DataSource {
                 | Self::Vci
                 | Self::Moex
                 | Self::Oanda
+                | Self::Tradovate
                 | Self::Biquote
                 | Self::Formula
                 // Where a series has traded amounts: [`Self::provides_volume`] asks the series.
@@ -624,6 +635,7 @@ impl DataSource {
             | Self::Moex
             | Self::Oanda
             | Self::Tiingo
+            | Self::Tradovate
             | Self::Biquote
             | Self::Deriv
             | Self::Polymarket
