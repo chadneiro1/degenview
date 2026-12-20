@@ -15,6 +15,7 @@ const HOST: &str = "api.gateio.ws";
 
 fn session(products: &[VenueSymbol]) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/ws/v4/"),
         host: HOST.to_owned(),
         port: 443,

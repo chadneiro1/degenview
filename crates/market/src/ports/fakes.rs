@@ -11,7 +11,7 @@ use super::http::{Answer, Error, Http, Pace, Request, Retry};
 use super::ledger::RequestLedger;
 use super::legs::Legs;
 use super::series::SeriesLibrary;
-use super::socket::{Question, Socket};
+use super::socket::{Conversation, Heard, Question, Socket};
 use crate::catalog::registry::Registry;
 use crate::error::{ErrorKind, ProviderError};
 use crate::venue::candles::{CandleRequest, Span};
@@ -19,6 +19,7 @@ use degenview_data_core::{MemoryStore, ObservationStore, StoreError, SymbolDefin
 use degenview_market_core::VenueSymbol;
 use degenview_market_core::lock::lock;
 use degenview_market_core::market::oanda::OandaCredentials;
+use degenview_market_core::market::tradovate::TradovateCredentials;
 use degenview_market_core::market::quote::SourceQuote;
 use degenview_market_core::{DataSource, Kline};
 use serde_json::Value;
@@ -173,6 +174,7 @@ pub struct FakeCredentials {
     oanda: Mutex<Option<OandaCredentials>>,
     cmc: Mutex<Option<String>>,
     tiingo: Mutex<Option<String>>,
+    tradovate: Mutex<Option<TradovateCredentials>>,
     alpaca_lookups: AtomicUsize,
     alpaca_changes: AtomicUsize,
     oanda_lookups: AtomicUsize,
@@ -199,6 +201,14 @@ impl FakeCredentials {
 
     pub fn save_oanda(&self, login: OandaCredentials) {
         *lock(&self.oanda) = Some(login);
+    }
+
+    pub fn save_tradovate(&self, login: TradovateCredentials) {
+        *lock(&self.tradovate) = Some(login);
+    }
+
+    pub fn forget_tradovate(&self) {
+        *lock(&self.tradovate) = None;
     }
 
     pub fn save_tiingo(&self, token: &str) {
@@ -235,6 +245,10 @@ impl Credentials for FakeCredentials {
 
     fn alpaca_login_stamp(&self) -> u64 {
         self.alpaca_changes.load(Ordering::SeqCst) as u64
+    }
+
+    fn tradovate(&self) -> Option<TradovateCredentials> {
+        lock(&self.tradovate).clone()
     }
 
     fn oanda(&self) -> Option<OandaCredentials> {
@@ -309,6 +323,10 @@ pub struct Asked {
 pub struct FakeSocket {
     replies: Mutex<VecDeque<Result<String, Error>>>,
     asked: Mutex<Vec<Asked>>,
+    /// What the service says in each conversation, in the order conversations are held.
+    scripts: Mutex<VecDeque<Result<Vec<String>, Error>>>,
+    /// The messages each conversation sent, in order.
+    conversed: Mutex<Vec<Vec<String>>>,
 }
 
 impl FakeSocket {
@@ -327,6 +345,23 @@ impl FakeSocket {
     pub fn asked(&self) -> Vec<Asked> {
         lock(&self.asked).clone()
     }
+
+    /// The next conversation hears `messages`, one at a time, as its steps read them.
+    pub fn script(&self, messages: &[&str]) -> &Self {
+        lock(&self.scripts).push_back(Ok(messages.iter().map(|m| (*m).to_owned()).collect()));
+        self
+    }
+
+    /// The next conversation fails with `error` before it hears anything.
+    pub fn fail_conversation(&self, error: Error) -> &Self {
+        lock(&self.scripts).push_back(Err(error));
+        self
+    }
+
+    /// The messages each conversation sent.
+    pub fn conversed(&self) -> Vec<Vec<String>> {
+        lock(&self.conversed).clone()
+    }
 }
 
 impl Socket for FakeSocket {
@@ -339,6 +374,37 @@ impl Socket for FakeSocket {
         lock(&self.replies)
             .pop_front()
             .unwrap_or_else(|| Err(Error::Network("no answer left".to_owned())))
+    }
+
+    /// Plays the next script to the steps: a step speaks when its turn comes and reads the script
+    /// on until it hears what it waits for. A script that runs out first fails, as a service that
+    /// stopped answering does.
+    fn converse(&self, conversation: &Conversation<'_>) -> Result<Vec<String>, Error> {
+        let script = lock(&self.scripts)
+            .pop_front()
+            .unwrap_or_else(|| Err(Error::Network("no conversation left".to_owned())));
+        let mut sent = Vec::new();
+        let mut heard = Vec::new();
+        let mut messages = script.inspect_err(|_| lock(&self.conversed).push(Vec::new()))?.into_iter();
+        let mut result = Ok(());
+        'steps: for step in conversation.steps {
+            sent.extend(step.send.map(str::to_owned));
+            loop {
+                let Some(message) = messages.next() else {
+                    result = Err(Error::Network("no answer in time".to_owned()));
+                    break 'steps;
+                };
+                let verdict = (step.until)(&message);
+                heard.push(message);
+                match verdict {
+                    Heard::Waiting => {}
+                    Heard::Next => break,
+                    Heard::Stop => break 'steps,
+                }
+            }
+        }
+        lock(&self.conversed).push(sent);
+        result.map(|()| heard)
     }
 }
 

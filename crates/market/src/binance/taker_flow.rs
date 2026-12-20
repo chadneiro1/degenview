@@ -26,6 +26,7 @@ pub(super) fn trade_socket(market: Market, pair: &str) -> Session {
         Market::Perpetual => (FUTURES_HOST, format!("/market/ws/{stream}")),
     };
     Session {
+        sign_in: None,
         url: format!("wss://{host}{path}"),
         host: host.to_owned(),
         port: 443,

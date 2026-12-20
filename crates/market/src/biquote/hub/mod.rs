@@ -47,6 +47,7 @@ fn invocation(target: &str, symbols: &[&str]) -> String {
 fn session(symbols: &[VenueSymbol]) -> Session {
     let ids: Vec<&str> = symbols.iter().map(VenueSymbol::as_str).collect();
     Session {
+        sign_in: None,
         url: "wss://biquote.io/hubs/tick".to_owned(),
         host: "biquote.io".to_owned(),
         port: 443,

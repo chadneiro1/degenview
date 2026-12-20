@@ -20,6 +20,7 @@ fn session(products: &[VenueSymbol]) -> Session {
         "params": {"channel": "ticker", "symbol": products.iter().map(VenueSymbol::as_str).collect::<Vec<_>>()},
     });
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/v2"),
         host: HOST.to_owned(),
         port: 443,

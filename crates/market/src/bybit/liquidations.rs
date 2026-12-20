@@ -23,6 +23,7 @@ fn session(bybit: &Bybit) -> Option<Session> {
 
 fn session_for(symbols: &[String]) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/v5/public/linear"),
         host: HOST.to_owned(),
         port: 443,

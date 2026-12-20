@@ -25,6 +25,7 @@ fn session(symbols: &[VenueSymbol], base: Timeframe) -> Option<Session> {
         })
         .collect();
     Some(Session {
+        sign_in: None,
         url: SOCKET_URL.to_owned(),
         host: HOST.to_owned(),
         port: 443,

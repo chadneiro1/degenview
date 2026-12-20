@@ -17,6 +17,7 @@ const HOST: &str = "stream.bybit.com";
 
 fn session(products: &[VenueSymbol]) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/v5/public/spot"),
         host: HOST.to_owned(),
         port: 443,

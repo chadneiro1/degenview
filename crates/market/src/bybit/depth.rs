@@ -38,6 +38,7 @@ impl DepthVenue for Book {
         Sessions {
             trades: None,
             book: Session {
+                sign_in: None,
                 url: format!(
                     "wss://{HOST}/v5/public/{}",
                     Category::of(self.market, symbol).name()

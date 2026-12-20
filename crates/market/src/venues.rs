@@ -28,6 +28,7 @@ use super::polymarket::Polymarket;
 use super::ports::context::MarketContext;
 use super::robinhood::Robinhood;
 use super::tiingo::Tiingo;
+use super::tradovate::Tradovate;
 use super::vci::Vci;
 use super::venue::Venue;
 use super::venue::exchange::ExchangeVenue;
@@ -61,6 +62,7 @@ pub struct Venues {
     pub moex: Moex,
     pub oanda: Oanda,
     pub tiingo: Tiingo,
+    pub tradovate: Tradovate,
     pub vci: Vci,
     pub okx: Okx,
     pub polymarket: Polymarket,
@@ -97,6 +99,7 @@ impl Venues {
             moex: Moex::new(context),
             oanda: Oanda::new(context),
             tiingo: Tiingo::new(context),
+            tradovate: Tradovate::new(context),
             vci: Vci::new(context),
             okx: Okx::new(context),
             polymarket: Polymarket::new(context),
@@ -146,6 +149,7 @@ impl Venues {
             DataSource::Moex => &self.moex,
             DataSource::Oanda => &self.oanda,
             DataSource::Tiingo => &self.tiingo,
+            DataSource::Tradovate => &self.tradovate,
             DataSource::Vci => &self.vci,
             DataSource::Okx => &self.okx,
             DataSource::Polymarket => &self.polymarket,

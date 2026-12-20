@@ -189,6 +189,7 @@ impl DepthVenue for Futures<'_> {
 
 fn socket(host: &str, path: String) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{host}{path}"),
         host: host.to_owned(),
         port: 443,

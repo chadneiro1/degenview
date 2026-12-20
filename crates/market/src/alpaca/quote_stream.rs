@@ -66,6 +66,7 @@ fn auth_message(auth: Option<&AlpacaAuth>) -> String {
 
 fn session(products: &[VenueSymbol], auth: Option<&AlpacaAuth>) -> Session {
     Session {
+        sign_in: None,
         url: STREAM_URL.to_owned(),
         host: STREAM_HOST.to_owned(),
         port: 443,

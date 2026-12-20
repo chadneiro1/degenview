@@ -12,6 +12,58 @@
 
 use super::bucket::Grid;
 use super::contract::{Contract, ContractKind};
+use serde::{Deserialize, Serialize};
+
+/// Which of Tradovate's two systems an account belongs to. Each signs in on its own host; the
+/// market data host is the same for both.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TradovateEnvironment {
+    /// Funded accounts.
+    #[default]
+    Live,
+    /// Simulated accounts.
+    Demo,
+}
+
+impl TradovateEnvironment {
+    pub const ALL: [Self; 2] = [Self::Live, Self::Demo];
+
+    /// The environment written as `live` or `demo`, in any case.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "live" => Some(Self::Live),
+            "demo" => Some(Self::Demo),
+            _ => None,
+        }
+    }
+}
+
+/// What signs DegenView in to a Tradovate account: the account's username and password, and the
+/// API key (`cid` and its secret) the account holder generated in Tradovate's Application
+/// Settings ▸ API Access. `device_id` names this computer to Tradovate for good, which its
+/// two-factor checks go by.
+#[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
+pub struct TradovateCredentials {
+    pub username: String,
+    pub password: String,
+    pub cid: String,
+    pub secret: String,
+    #[serde(default)]
+    pub environment: TradovateEnvironment,
+    pub device_id: String,
+}
+
+/// Names the account and leaves the password and secret out.
+impl std::fmt::Debug for TradovateCredentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TradovateCredentials")
+            .field("username", &self.username)
+            .field("cid", &self.cid)
+            .field("environment", &self.environment)
+            .finish_non_exhaustive()
+    }
+}
 
 /// The letters of a contract's month, January to December.
 const MONTH_CODES: &[u8; 12] = b"FGHJKMNQUVXZ";
@@ -150,6 +202,15 @@ fn is_root(text: &str) -> bool {
     (1..=4).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
 
+/// The products a search for `query` finds, in the list's order: by a code (`ES`, `MNQ`), another
+/// ticker people type (`GOLD`) or the name.
+pub fn matching(query: &str) -> impl Iterator<Item = &'static Contract> {
+    let needle = super::search_text::normalize(query);
+    PRODUCTS
+        .iter()
+        .filter(move |product| !needle.is_empty() && product.is_found_by(&needle))
+}
+
 /// Whether `symbol` is a product's continuous contract (`@ES`), not one of its months.
 pub fn is_continuous(symbol: &str) -> bool {
     symbol.trim().starts_with('@')
@@ -170,11 +231,35 @@ mod tests {
     }
 
     #[test]
+    fn a_product_is_found_by_its_code_and_its_name() {
+        let found = |query| matching(query).map(|c| c.symbol).collect::<Vec<_>>();
+        assert_eq!(found("mnq"), ["@MNQ"]);
+        assert!(found("gold").contains(&"@GC") && found("gold").contains(&"@MGC"));
+        assert!(found("nasdaq").contains(&"@NQ"));
+        assert!(found("").is_empty());
+    }
+
+    #[test]
     fn text_that_names_no_contract_is_none() {
         for symbol in ["ES", "ESA6", "ESZ", "Z6", "@", "@TOOLONG", "ESZ123", "AAPL"] {
             assert_eq!(root_of(symbol), None, "{symbol}");
         }
         assert!(find("XXZ6").is_none());
+    }
+
+    #[test]
+    fn credentials_printed_for_debugging_leave_the_secrets_out() {
+        let login = TradovateCredentials {
+            username: "trader".to_owned(),
+            password: "pa55word".to_owned(),
+            cid: "1234".to_owned(),
+            secret: "s3cr3t".to_owned(),
+            environment: TradovateEnvironment::Demo,
+            device_id: "device".to_owned(),
+        };
+        let printed = format!("{login:?}");
+        assert!(printed.contains("trader"), "{printed}");
+        assert!(!printed.contains("pa55word") && !printed.contains("s3cr3t"), "{printed}");
     }
 
     #[test]

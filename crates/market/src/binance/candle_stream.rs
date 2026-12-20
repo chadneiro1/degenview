@@ -24,6 +24,7 @@ fn session(market: Market, symbols: &[VenueSymbol], base: Timeframe) -> Session 
         .collect::<Vec<_>>()
         .join("/");
     Session {
+        sign_in: None,
         url: format!("{}?streams={streams}", endpoints.kline_stream_url),
         host: endpoints.stream_host.to_owned(),
         port: 443,

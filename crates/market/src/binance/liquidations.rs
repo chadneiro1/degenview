@@ -16,6 +16,7 @@ const HOST: &str = "fstream.binance.com";
 
 fn session() -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/market/ws/!forceOrder@arr"),
         host: HOST.to_owned(),
         port: 443,

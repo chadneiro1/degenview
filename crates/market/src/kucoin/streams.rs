@@ -28,6 +28,7 @@ const LISTINGS: [Listing; 1] = [Listing::spot(DataSource::KuCoin)];
 /// The `interval` candles of `symbols`, on one connection.
 fn session(symbols: &[VenueSymbol], interval: &str) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}"),
         host: HOST.to_owned(),
         port: 443,
