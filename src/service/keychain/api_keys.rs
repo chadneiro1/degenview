@@ -339,6 +339,18 @@ impl CredentialPair for TradovateCredentials {
         self.device_id.trim().is_empty()
     }
 
+    /// A login being typed signs in as this computer already: Test Connection and the saved
+    /// login send the same device, so approving it once (Tradovate's two-factor email) holds.
+    fn completed(&self) -> Self {
+        Self {
+            device_id: match self.device_id.trim() {
+                "" => new_device_id(),
+                id => id.to_owned(),
+            },
+            ..self.clone()
+        }
+    }
+
     /// The password is kept as typed: spaces may be part of it.
     fn trimmed(&self) -> Self {
         Self {
@@ -346,11 +358,7 @@ impl CredentialPair for TradovateCredentials {
             password: self.password.clone(),
             cid: self.cid.trim().to_owned(),
             secret: self.secret.trim().to_owned(),
-            environment: self.environment,
-            device_id: match self.device_id.trim() {
-                "" => new_device_id(),
-                id => id.to_owned(),
-            },
+            ..self.completed()
         }
     }
 
@@ -409,6 +417,12 @@ pub trait CredentialPair: Clone + Default + PartialEq {
     /// Whether [`Self::kept_from_saved`] has anything to take.
     fn keeps_from_saved(&self) -> bool {
         false
+    }
+
+    /// These credentials with the parts the app makes filled in, as a form holds them from the
+    /// start: what it tests is then what it saves. The same credentials when nothing is made.
+    fn completed(&self) -> Self {
+        self.clone()
     }
 
     fn is_configured(&self) -> bool {

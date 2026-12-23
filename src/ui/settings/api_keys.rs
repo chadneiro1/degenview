@@ -159,6 +159,7 @@ impl<C: CredentialFormCopy> CredentialForm<C> {
         if self.is_saved {
             self.credentials = store.credentials();
         }
+        self.credentials = self.credentials.completed();
     }
 
     fn can_save(&self) -> bool {
@@ -225,7 +226,11 @@ impl<C: CredentialFormCopy> CredentialForm<C> {
         self.autosave.cancel();
         self.status = Some(match store.save(&C::default()) {
             Ok(()) => {
-                self.credentials = C::default();
+                // What the app made for this computer stays; what was typed goes.
+                self.credentials = C::default()
+                    .kept_from_saved(&self.credentials)
+                    .unwrap_or_default()
+                    .completed();
                 self.is_saved = false;
                 C::stored_changed();
                 StatusMessage::ok(C::removed_message())
@@ -1210,6 +1215,36 @@ mod tests {
         reloaded.credentials.password = "new".into();
         reloaded.save(&store);
         assert_eq!(store.credentials().device_id, device, "one device for good");
+    }
+
+    /// Tradovate's two-factor check approves a device by email: the login Test Connection sends
+    /// and the one charts sign in with must be the same device, before and after saving.
+    #[test]
+    fn tradovate_tests_as_the_device_it_saves() {
+        let store = TradovateCredentialsStore::with_backend(Box::new(MemoryBackend::default()));
+        let mut form = TradovateForm::default();
+        form.load(&store);
+        let typed = form.credentials.device_id.clone();
+        assert!(
+            !typed.is_empty(),
+            "a login being typed already has its device"
+        );
+        form.credentials.username = "trader".into();
+        form.credentials.password = "pw".into();
+        form.credentials.cid = "1234".into();
+        form.credentials.secret = "s3cr3t".into();
+        form.save(&store);
+        assert_eq!(
+            store.credentials().device_id,
+            typed,
+            "tested and saved alike"
+        );
+
+        form.remove(&store);
+        assert_eq!(
+            form.credentials.device_id, typed,
+            "the device is the computer's, not the login's"
+        );
     }
 
     #[test]
