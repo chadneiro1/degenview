@@ -26545,3 +26545,6 @@ msgstr "Demo"
 msgctxt "Tradovate environment"
 msgid "Live"
 msgstr "Real"
+
+msgid "{provider} asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your {provider} account"
+msgstr "{provider} pide un segundo paso para este inicio de sesión, como una llave de acceso, que DegenView no puede completar. Revisa la configuración de verificación en dos pasos de tu cuenta de {provider}"

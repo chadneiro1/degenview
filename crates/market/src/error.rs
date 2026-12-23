@@ -47,6 +47,9 @@ pub enum ErrorKind {
     /// No credentials of the provider are saved, so its markets can be neither searched nor
     /// charted.
     MissingKey,
+    /// The login was right, but the provider asks the sign-in for a second step of the account's
+    /// two-factor check (a passkey, a code) that an API client cannot answer.
+    SecondFactor,
     /// The provider does not know the market the request named.
     UnknownSymbol,
     /// No candle of the venue reaches this timeframe: it is never answered with a nearby one.

@@ -27111,6 +27111,13 @@ msgid "{provider} answered with an error ({status}). Trying again shortly."
 msgstr ""
 
 #: src/service/provider_message.rs
+msgid ""
+"{provider} asks this sign-in for a second step, such as a passkey, that "
+"DegenView cannot answer. Check the two-factor settings of your {provider} "
+"account"
+msgstr ""
+
+#: src/service/provider_message.rs
 msgid "{provider} cannot serve a time range of candles"
 msgstr ""
 

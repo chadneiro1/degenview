@@ -46,6 +46,10 @@ pub fn message(error: &ProviderError) -> String {
                 provider = provider
             ),
         },
+        ErrorKind::SecondFactor => tr!(
+            "{provider} asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your {provider} account",
+            provider = provider
+        ),
         ErrorKind::NotInPlan => match error.venue.source {
             DataSource::Alpaca => tr!("Your Alpaca plan does not include this data").to_owned(),
             _ => tr!(
@@ -156,6 +160,10 @@ mod tests {
         assert_eq!(
             said(DataSource::Bybit, ErrorKind::Blocked),
             "Bybit refused the request (HTTP 403): it is not available in every country, and it refuses a client that asks too often"
+        );
+        assert_eq!(
+            said(DataSource::Tradovate, ErrorKind::SecondFactor),
+            "Tradovate asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your Tradovate account"
         );
         assert_eq!(
             said(DataSource::Gate, ErrorKind::UnknownSymbol),

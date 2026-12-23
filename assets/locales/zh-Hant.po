@@ -26480,3 +26480,6 @@ msgstr "模擬"
 msgctxt "Tradovate environment"
 msgid "Live"
 msgstr "實盤"
+
+msgid "{provider} asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your {provider} account"
+msgstr "{provider} 要求此次登入完成第二步驗證（例如通行金鑰），DegenView 無法完成。請檢查你的 {provider} 帳戶的雙重驗證設定"

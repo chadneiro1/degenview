@@ -26316,3 +26316,6 @@ msgstr "模拟"
 msgctxt "Tradovate environment"
 msgid "Live"
 msgstr "实盘"
+
+msgid "{provider} asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your {provider} account"
+msgstr "{provider} 要求此次登录完成第二步验证（例如通行密钥），DegenView 无法完成。请检查你的 {provider} 账户的双重验证设置"

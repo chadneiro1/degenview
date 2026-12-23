@@ -231,6 +231,15 @@ fn body_of(answer: &Answer) -> Result<Value, ProviderError> {
 
 fn read_sign_in(answer: &Answer, login: &TradovateCredentials) -> Result<SignedIn, ProviderError> {
     let value = body_of(answer)?;
+    // An account whose two-factor check is a passkey is asked for it here, in place of a token:
+    // `{"mfa": {"h": …, "webAuthnEnabled": true, …}}`, undocumented. Approving the device by
+    // email does not spare it.
+    if value.get("mfa").is_some_and(Value::is_object) {
+        return Err(ProviderError::new(
+            DataSource::Tradovate,
+            ErrorKind::SecondFactor,
+        ));
+    }
     if let Some(ticket) = value.get("p-ticket").and_then(Value::as_str) {
         if value.get("p-captcha").and_then(Value::as_bool) == Some(true) {
             // Only a person can go on, on Tradovate's own site.

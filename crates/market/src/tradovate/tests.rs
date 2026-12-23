@@ -182,7 +182,7 @@ fn a_sign_in_slowed_down_waits_and_sends_the_ticket_back() {
 }
 
 #[test]
-fn a_captcha_or_a_wrong_password_is_said_and_no_login_is_missing_key() {
+fn a_captcha_a_second_factor_or_a_wrong_password_is_said_and_no_login_is_missing_key() {
     let rig = Rig::default();
     let tradovate = Tradovate::new(&rig.context());
     assert_eq!(
@@ -195,6 +195,12 @@ fn a_captcha_or_a_wrong_password_is_said_and_no_login_is_missing_key() {
     rig.credentials.save_tradovate(login());
     rig.http
         .on(SIGN_IN, r#"{"p-ticket":"T","p-time":5,"p-captcha":true}"#)
+        // What an account whose two-factor check is a passkey answers, once its device is
+        // approved.
+        .on(
+            SIGN_IN,
+            r#"{"mfa":{"h":"H","trustedSignInEnabled":false,"totpEnabled":false,"webAuthnEnabled":true,"smsEnabled":false}}"#,
+        )
         .on(
             SIGN_IN,
             r#"{"errorText":"Incorrect username or password. Please try again."}"#,
@@ -205,6 +211,13 @@ fn a_captcha_or_a_wrong_password_is_said_and_no_login_is_missing_key() {
             .unwrap_err()
             .kind,
         ErrorKind::Blocked
+    );
+    assert_eq!(
+        tradovate
+            .page("@ES", Timeframe::MINUTE_1, 1, None)
+            .unwrap_err()
+            .kind,
+        ErrorKind::SecondFactor
     );
     assert_eq!(
         tradovate
