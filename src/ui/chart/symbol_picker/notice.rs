@@ -109,6 +109,7 @@ const NOTICE_CLOSE_GAP: f32 = 8.0;
 pub(super) enum SettingsPage {
     Alpaca,
     Oanda,
+    Tradovate,
     Tiingo,
 }
 
@@ -117,6 +118,7 @@ impl SettingsPage {
         match source {
             DataSource::Alpaca => Some(Self::Alpaca),
             DataSource::Oanda => Some(Self::Oanda),
+            DataSource::Tradovate => Some(Self::Tradovate),
             DataSource::Tiingo => Some(Self::Tiingo),
             _ => None,
         }
@@ -127,6 +129,7 @@ impl SettingsPage {
         match self {
             Self::Alpaca => api_keys::alpaca_credentials().is_some(),
             Self::Oanda => api_keys::oanda_credentials().is_some(),
+            Self::Tradovate => api_keys::tradovate_credentials().is_some(),
             Self::Tiingo => api_keys::tiingo_api_key().is_some(),
         }
     }
@@ -138,7 +141,7 @@ impl SettingsPage {
     pub(super) fn search_failure_title(self) -> Option<&'static str> {
         match self {
             Self::Alpaca => Some(tr!("Stocks could not be searched")),
-            Self::Oanda | Self::Tiingo => None,
+            Self::Oanda | Self::Tradovate | Self::Tiingo => None,
         }
     }
 
@@ -157,6 +160,10 @@ impl SettingsPage {
             Self::Oanda => (
                 tr!("Set up Oanda to search forex"),
                 tr!("Add your Oanda credentials to search forex, metals and index CFDs."),
+            ),
+            Self::Tradovate => (
+                tr!("Set up Tradovate to search futures"),
+                tr!("Add your Tradovate login and API key to search and chart CME futures."),
             ),
             Self::Tiingo => (
                 tr!("Set up Tiingo to search forex"),

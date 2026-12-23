@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "CME futures can be charted from your own Tradovate account: continuous contracts such as @ES and every contract month, with live candles and minute history. Add your Tradovate login and API key in Settings ▸ Tradovate.",
+      "de": "CME-Futures lassen sich aus deinem eigenen Tradovate-Konto im Chart anzeigen: fortlaufende Kontrakte wie @ES und jeder Kontraktmonat, mit Live-Kerzen und Minutenhistorie. Füge deine Tradovate-Anmeldung und deinen API-Schlüssel unter Einstellungen ▸ Tradovate hinzu.",
+      "es": "Ahora puedes ver gráficos de futuros de CME desde tu propia cuenta de Tradovate: contratos continuos como @ES y cada mes de contrato, con velas en directo e historial por minutos. Añade tu inicio de sesión y tu clave de API de Tradovate en Ajustes ▸ Tradovate.",
+      "hi": "अब आप अपने Tradovate खाते से CME फ़्यूचर्स के चार्ट देख सकते हैं: @ES जैसे लगातार कॉन्ट्रैक्ट और हर कॉन्ट्रैक्ट महीना, लाइव कैंडल और मिनट-दर-मिनट इतिहास के साथ। सेटिंग ▸ Tradovate में अपना Tradovate लॉगिन और API कुंजी जोड़ें।",
+      "pl": "Kontrakty terminowe CME można teraz wyświetlać na wykresach z własnego konta Tradovate: kontrakty ciągłe, takie jak @ES, i każdy miesiąc kontraktu, ze świecami na żywo i historią minutową. Dodaj dane logowania Tradovate i klucz API w Ustawieniach ▸ Tradovate.",
+      "ru": "Фьючерсы CME теперь можно открывать на графиках с собственного аккаунта Tradovate: непрерывные контракты, такие как @ES, и каждый месяц контракта, со свечами в реальном времени и минутной историей. Добавьте логин Tradovate и API-ключ в Настройках ▸ Tradovate.",
+      "zh": "现在可以用你自己的 Tradovate 账户查看 CME 期货图表：@ES 等连续合约以及每个合约月份，附实时 K 线和分钟历史数据。在“设置 ▸ Tradovate”中添加你的 Tradovate 登录信息和 API 密钥。",
+      "zh-Hant": "現在可以用你自己的 Tradovate 帳戶檢視 CME 期貨圖表：@ES 等連續合約以及每個合約月份，附即時 K 線和分鐘歷史資料。在「設定 ▸ Tradovate」中新增你的 Tradovate 登入資訊和 API 金鑰。"
+    }
+  }
+]

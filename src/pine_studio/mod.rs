@@ -63,6 +63,7 @@ pub enum PineStudioAction {
     /// Open the market provider's credential settings.
     OpenAlpacaSettings,
     OpenOandaSettings,
+    OpenTradovateSettings,
     OpenTiingoSettings,
     /// Open the webhooks list in Settings.
     OpenWebhookSettings,

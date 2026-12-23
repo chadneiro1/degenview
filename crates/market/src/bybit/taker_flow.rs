@@ -16,6 +16,7 @@ const HOST: &str = "stream.bybit.com";
 fn session(market: Market, asset: &str) -> Session {
     let pair = format!("{asset}USDT");
     Session {
+        sign_in: None,
         url: format!(
             "wss://{HOST}/v5/public/{}",
             Category::of(market, &pair).name()

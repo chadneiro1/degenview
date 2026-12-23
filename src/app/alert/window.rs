@@ -574,6 +574,7 @@ fn open_script_settings(ctx: &egui::Context, env: &AlertsWindowEnv, source: Opti
         None => host.open_webhooks(),
         Some(DataSource::Alpaca) => host.open_alpaca(),
         Some(DataSource::Oanda) => host.open_oanda(),
+        Some(DataSource::Tradovate) => host.open_tradovate(),
         Some(DataSource::Tiingo) => host.open_tiingo(),
         Some(_) => host.set_open(true),
     }

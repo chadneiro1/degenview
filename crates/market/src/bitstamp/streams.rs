@@ -30,6 +30,7 @@ const LISTINGS: [Listing; 1] = [Listing::spot(DataSource::Bitstamp)];
 /// The trades of `symbols`.
 fn session(symbols: &[VenueSymbol]) -> Session {
     Session {
+        sign_in: None,
         url: SOCKET_URL.to_owned(),
         host: HOST.to_owned(),
         port: 443,

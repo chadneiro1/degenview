@@ -1,8 +1,10 @@
 use crate::service::keychain::api_keys::{
     self, AlpacaCredentialsStore, AlpacaSignInStore, ApiKeyStore, OandaCredentialsStore,
+    TradovateCredentialsStore,
 };
 use degenview_market::ports::credentials::{AlpacaAuth, Credentials};
 use degenview_market_core::market::oanda::OandaCredentials;
+use degenview_market_core::market::tradovate::TradovateCredentials;
 
 /// The login saved in Settings (the Keychain, or memory when it is turned off; Alpaca's sign-in
 /// or its keys), else the environment: `service::keychain::api_keys` holds the rules and the
@@ -11,6 +13,7 @@ pub struct KeychainCredentials<'a> {
     alpaca: &'a AlpacaCredentialsStore,
     alpaca_sign_in: &'a AlpacaSignInStore,
     oanda: &'a OandaCredentialsStore,
+    tradovate: &'a TradovateCredentialsStore,
     cmc: &'a ApiKeyStore,
     tiingo: &'a ApiKeyStore,
     env: fn(&str) -> Option<String>,
@@ -23,6 +26,7 @@ impl KeychainCredentials<'static> {
             AlpacaCredentialsStore::shared(),
             AlpacaSignInStore::shared(),
             OandaCredentialsStore::shared(),
+            TradovateCredentialsStore::shared(),
             ApiKeyStore::cmc(),
             ApiKeyStore::tiingo(),
             |name| std::env::var(name).ok(),
@@ -35,6 +39,7 @@ impl<'a> KeychainCredentials<'a> {
         alpaca: &'a AlpacaCredentialsStore,
         alpaca_sign_in: &'a AlpacaSignInStore,
         oanda: &'a OandaCredentialsStore,
+        tradovate: &'a TradovateCredentialsStore,
         cmc: &'a ApiKeyStore,
         tiingo: &'a ApiKeyStore,
         env: fn(&str) -> Option<String>,
@@ -43,6 +48,7 @@ impl<'a> KeychainCredentials<'a> {
             alpaca,
             alpaca_sign_in,
             oanda,
+            tradovate,
             cmc,
             tiingo,
             env,
@@ -80,6 +86,10 @@ impl Credentials for KeychainCredentials<'_> {
 
     fn oanda(&self) -> Option<OandaCredentials> {
         api_keys::oanda_credentials_with(self.oanda, &self.env)
+    }
+
+    fn tradovate(&self) -> Option<TradovateCredentials> {
+        api_keys::tradovate_credentials_with(self.tradovate, &self.env)
     }
 
     fn cmc(&self) -> Option<String> {

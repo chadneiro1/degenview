@@ -39,6 +39,7 @@ impl CandleStream for Tiingo {
 pub(super) fn session(token: &str, symbols: &[VenueSymbol]) -> Session {
     let ids: Vec<String> = symbols.iter().map(|s| s.as_str().to_owned()).collect();
     Session {
+        sign_in: None,
         url: "wss://api.tiingo.com/fx".to_owned(),
         host: "api.tiingo.com".to_owned(),
         port: 443,

@@ -31,6 +31,7 @@ fn sessions(market: Market, symbols: &[VenueSymbol], base: Timeframe) -> Option<
             })
             .collect();
         (!subscribe.is_empty()).then(|| Session {
+            sign_in: None,
             url: format!("wss://{HOST}/v5/public/{}", category.name()),
             host: HOST.to_owned(),
             port: 443,

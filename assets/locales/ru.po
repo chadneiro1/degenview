@@ -28183,3 +28183,77 @@ msgstr "Без уровней комиссий"
 msgctxt "badge on a broker that only takes customers in the United States"
 msgid "US only"
 msgstr "Только США"
+
+msgid "API Key ID (CID)"
+msgstr "Идентификатор ключа API (CID)"
+
+msgid "API Secret"
+msgstr "Секрет API"
+
+msgid "Add your Tradovate login and API key to search and chart CME futures."
+msgstr "Добавьте логин Tradovate и API-ключ, чтобы искать фьючерсы CME и открывать их графики."
+
+msgid "CME futures"
+msgstr "Фьючерсы CME"
+
+msgid "CME, CBOT, NYMEX and COMEX futures, live, with minute history"
+msgstr "Фьючерсы CME, CBOT, NYMEX и COMEX, в реальном времени, с минутной историей"
+
+msgid "Choose Demo to sign in with a simulated account's login."
+msgstr "Выберите «Демо», чтобы войти с данными демо-счёта."
+
+msgid "Connect your Tradovate account to chart CME futures in DegenView."
+msgstr "Подключите аккаунт Tradovate для просмотра графиков фьючерсов CME в DegenView."
+
+msgid "Continuous contracts such as @ES, and every contract month"
+msgstr "Непрерывные контракты, такие как @ES, и каждый месяц контракта"
+
+msgid "Copy your username, password, the key's ID (CID) and its secret here."
+msgstr "Скопируйте сюда имя пользователя, пароль, идентификатор ключа (CID) и его секрет."
+
+msgid "Credentials removed. Futures charts need them to load."
+msgstr "Учётные данные удалены. Для загрузки графиков фьючерсов они необходимы."
+
+msgid "Funded account"
+msgstr "Пополненный счёт"
+
+msgid "Futures such as the E-mini S&P 500, crude oil and gold come from your own Tradovate account. Its API needs a funded live account, the API Access add-on and a CME data subscription for API use, all paid to Tradovate."
+msgstr "Фьючерсы, такие как E-mini S&P 500, нефть и золото, поступают с вашего собственного аккаунта Tradovate. Для его API нужны пополненный реальный счёт, дополнение API Access и подписка на данные CME для использования через API — всё это платно в Tradovate."
+
+msgid "In Tradovate's Application Settings, open API Access and generate a key."
+msgstr "В настройках приложения Tradovate откройте API Access и создайте ключ."
+
+msgid "Open Tradovate’s API documentation"
+msgstr "Открыть документацию API Tradovate"
+
+msgid "Open a Tradovate account."
+msgstr "Откройте аккаунт Tradovate."
+
+msgid "Paid"
+msgstr "Платно"
+
+msgid "Set up Tradovate to search futures"
+msgstr "Настройте Tradovate, чтобы искать фьючерсы"
+
+msgid "Tradovate futures are written like @ES for the continuous contract or ESZ6 for a month"
+msgstr "Фьючерсы Tradovate записываются как @ES для непрерывного контракта или ESZ6 для месяца"
+
+msgid "Tradovate only shows the secret once."
+msgstr "Tradovate показывает секрет только один раз."
+
+msgid "Tradovate's API needs a live account funded with at least $1,000 and its API Access add-on. Its market data needs a CME data subscription for API use, which costs more than one for Tradovate's own app."
+msgstr "Для API Tradovate нужен реальный счёт, пополненный минимум на 1000 $, и дополнение API Access. Для его рыночных данных нужна подписка на данные CME для использования через API, которая стоит дороже подписки для собственного приложения Tradovate."
+
+msgid "Username"
+msgstr "Имя пользователя"
+
+msgctxt "Tradovate environment"
+msgid "Demo"
+msgstr "Демо"
+
+msgctxt "Tradovate environment"
+msgid "Live"
+msgstr "Реальная"
+
+msgid "{provider} asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your {provider} account"
+msgstr "{provider} запрашивает для этого входа второй шаг, например ключ доступа, на который DegenView не может ответить. Проверьте настройки двухфакторной аутентификации своего аккаунта {provider}"

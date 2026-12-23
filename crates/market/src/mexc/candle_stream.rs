@@ -44,6 +44,7 @@ fn sessions(symbols: &[VenueSymbol], base: Timeframe) -> Option<Vec<Session>> {
         topics
             .chunks(TOPICS_PER_CONNECTION)
             .map(|chunk| Session {
+                sign_in: None,
                 url: format!("wss://{HOST}/ws"),
                 host: HOST.to_owned(),
                 port: 443,

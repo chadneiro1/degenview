@@ -26245,3 +26245,77 @@ msgstr "不带费率等级"
 msgctxt "badge on a broker that only takes customers in the United States"
 msgid "US only"
 msgstr "仅限美国"
+
+msgid "API Key ID (CID)"
+msgstr "API 密钥 ID (CID)"
+
+msgid "API Secret"
+msgstr "API 私密密钥"
+
+msgid "Add your Tradovate login and API key to search and chart CME futures."
+msgstr "添加你的 Tradovate 登录信息和 API 密钥，以搜索 CME 期货并查看其图表。"
+
+msgid "CME futures"
+msgstr "CME 期货"
+
+msgid "CME, CBOT, NYMEX and COMEX futures, live, with minute history"
+msgstr "CME、CBOT、NYMEX 和 COMEX 期货，实时行情，附分钟历史数据"
+
+msgid "Choose Demo to sign in with a simulated account's login."
+msgstr "选择“模拟”，以模拟账户的登录信息登录。"
+
+msgid "Connect your Tradovate account to chart CME futures in DegenView."
+msgstr "连接你的 Tradovate 账户，在 DegenView 中查看 CME 期货的图表。"
+
+msgid "Continuous contracts such as @ES, and every contract month"
+msgstr "@ES 等连续合约，以及每个合约月份"
+
+msgid "Copy your username, password, the key's ID (CID) and its secret here."
+msgstr "把你的用户名、密码、密钥 ID (CID) 和它的私密密钥复制到这里。"
+
+msgid "Credentials removed. Futures charts need them to load."
+msgstr "凭据已移除。加载期货图表需要这些凭据。"
+
+msgid "Funded account"
+msgstr "已入金账户"
+
+msgid "Futures such as the E-mini S&P 500, crude oil and gold come from your own Tradovate account. Its API needs a funded live account, the API Access add-on and a CME data subscription for API use, all paid to Tradovate."
+msgstr "E-mini 标普 500、原油和黄金等期货来自你自己的 Tradovate 账户。其 API 需要已入金的实盘账户、API Access 附加服务以及供 API 使用的 CME 数据订阅，均需向 Tradovate 付费。"
+
+msgid "In Tradovate's Application Settings, open API Access and generate a key."
+msgstr "在 Tradovate 的应用设置中打开 API Access 并生成密钥。"
+
+msgid "Open Tradovate’s API documentation"
+msgstr "打开 Tradovate API 文档"
+
+msgid "Open a Tradovate account."
+msgstr "开立 Tradovate 账户。"
+
+msgid "Paid"
+msgstr "付费"
+
+msgid "Set up Tradovate to search futures"
+msgstr "配置 Tradovate 以搜索期货"
+
+msgid "Tradovate futures are written like @ES for the continuous contract or ESZ6 for a month"
+msgstr "Tradovate 期货的写法：连续合约如 @ES，某个月份如 ESZ6"
+
+msgid "Tradovate only shows the secret once."
+msgstr "Tradovate 只显示一次私密密钥。"
+
+msgid "Tradovate's API needs a live account funded with at least $1,000 and its API Access add-on. Its market data needs a CME data subscription for API use, which costs more than one for Tradovate's own app."
+msgstr "Tradovate 的 API 需要入金至少 1,000 美元的实盘账户及其 API Access 附加服务。其行情数据需要供 API 使用的 CME 数据订阅，费用高于 Tradovate 自家应用的订阅。"
+
+msgid "Username"
+msgstr "用户名"
+
+msgctxt "Tradovate environment"
+msgid "Demo"
+msgstr "模拟"
+
+msgctxt "Tradovate environment"
+msgid "Live"
+msgstr "实盘"
+
+msgid "{provider} asks this sign-in for a second step, such as a passkey, that DegenView cannot answer. Check the two-factor settings of your {provider} account"
+msgstr "{provider} 要求此次登录完成第二步验证（例如通行密钥），DegenView 无法完成。请检查你的 {provider} 账户的双重验证设置"

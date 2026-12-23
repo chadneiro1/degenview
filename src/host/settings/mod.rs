@@ -183,6 +183,12 @@ impl SettingsHost {
         self.open = true;
     }
 
+    /// Opens Settings on the Tradovate page (the symbol picker's "Set up Tradovate" notice).
+    pub fn open_tradovate(&mut self) {
+        self.state.section = crate::ui::settings::window::SettingsSection::Tradovate;
+        self.open = true;
+    }
+
     /// Opens Settings on the Tiingo page (the symbol picker's "Set up Tiingo" notice).
     pub fn open_tiingo(&mut self) {
         self.state.section = crate::ui::settings::window::SettingsSection::Tiingo;

@@ -78,6 +78,7 @@ pub(super) fn session(symbols: &[VenueSymbol], message: impl Fn(&VenueSymbol) ->
         .iter()
         .all(|symbol| DataSource::Deriv.is_shutting_synthetic(symbol.as_str()));
     Session {
+        sign_in: None,
         url: URL.to_owned(),
         host: HOST.to_owned(),
         port: PORT,
