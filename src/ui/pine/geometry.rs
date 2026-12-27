@@ -781,6 +781,7 @@ pub fn polygon_spans(points: &[Pos2]) -> Vec<[Pos2; 4]> {
     let mut spans = Vec::new();
     let mut active: Vec<usize> = Vec::new();
     let mut next = 0;
+    let mut budget = SPAN_WORK_BUDGET;
     for level in cuts.windows(2) {
         let (top, bottom) = (level[0], level[1]);
         while next < edges.len() && edges[next].top.y <= top {
@@ -790,9 +791,28 @@ pub fn polygon_spans(points: &[Pos2]) -> Vec<[Pos2; 4]> {
         // Cut at every corner, an edge that reaches below `top` spans the whole slab.
         active.retain(|&edge| edges[edge].bottom.y > top);
         let crossing: Vec<&SpanEdge> = active.iter().map(|&edge| &edges[edge]).collect();
-        fill_slab(&crossing, top, bottom, &mut spans);
+        if !fill_slab(&crossing, top, bottom, &mut spans, &mut budget) {
+            break;
+        }
     }
     spans
+}
+
+/// How many edge visits one outline may cost. The fill runs on the UI thread every frame, and an
+/// outline that crosses itself everywhere (thousands of zigzag or curve points) costs about the
+/// cube of its points; past this it is left partly unfilled rather than freezing the chart. Stair
+/// steps and other ordinary shapes cost a few visits per corner and never come near it.
+const SPAN_WORK_BUDGET: usize = 4_000_000;
+
+/// Takes `cost` from the budget, or says there is not enough left.
+fn spend(budget: &mut usize, cost: usize) -> bool {
+    match budget.checked_sub(cost) {
+        Some(left) => {
+            *budget = left;
+            true
+        }
+        None => false,
+    }
 }
 
 struct SpanEdge {
@@ -810,7 +830,17 @@ impl SpanEdge {
 
 /// The spans of one slab between two cuts, which every edge of `edges` crosses whole. Edges that
 /// cross each other inside it split it at those levels first, so that each part keeps one order.
-fn fill_slab(edges: &[&SpanEdge], top: f32, bottom: f32, spans: &mut Vec<[Pos2; 4]>) {
+/// False when the budget ran out.
+fn fill_slab(
+    edges: &[&SpanEdge],
+    top: f32,
+    bottom: f32,
+    spans: &mut Vec<[Pos2; 4]>,
+    budget: &mut usize,
+) -> bool {
+    if !spend(budget, edges.len() * edges.len()) {
+        return false;
+    }
     let ends: Vec<(f32, f32)> = edges
         .iter()
         .map(|edge| (edge.x_at(top), edge.x_at(bottom)))
@@ -832,12 +862,24 @@ fn fill_slab(edges: &[&SpanEdge], top: f32, bottom: f32, spans: &mut Vec<[Pos2; 
         levels.dedup();
         let mut from = top;
         for to in levels.into_iter().chain([bottom]) {
+            if !spend(budget, sort_cost(edges.len())) {
+                return false;
+            }
             fill_ordered(edges, from, to, spans);
             from = to;
         }
-        return;
+        return true;
+    }
+    if !spend(budget, sort_cost(edges.len())) {
+        return false;
     }
     fill_ordered(edges, top, bottom, spans);
+    true
+}
+
+/// The visits of sorting `count` edges and walking them.
+fn sort_cost(count: usize) -> usize {
+    count * (count.max(1).ilog2() as usize + 1)
 }
 
 /// The spans of a slab whose edges do not cross inside it: walking them left to right, the inside
@@ -2017,6 +2059,25 @@ mod tests {
             "a point of the star"
         );
         assert!(!covered(&spans, Pos2::new(15.0, 15.0)));
+    }
+
+    #[test]
+    fn an_outline_crossing_itself_everywhere_stops_at_the_work_budget() {
+        // A star through 3,001 points on a circle, each joined to one nearly opposite: every edge
+        // crosses most others, which unbounded would be billions of steps on the UI thread.
+        let n = 3001;
+        let star: Vec<Pos2> = (0..n)
+            .map(|i| {
+                let angle = (i * (n / 2)) as f32 / n as f32 * std::f32::consts::TAU;
+                Pos2::new(500.0 + 400.0 * angle.cos(), 500.0 + 400.0 * angle.sin())
+            })
+            .collect();
+        let spans = polygon_spans(&star);
+        assert!(
+            !spans.is_empty(),
+            "the part within the budget is still filled"
+        );
+        assert!(spans.len() <= SPAN_WORK_BUDGET);
     }
 
     #[test]
