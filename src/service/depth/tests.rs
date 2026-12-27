@@ -47,6 +47,7 @@ impl DepthVenue for Scripted {
     fn sessions(&self, _symbol: &str) -> Sessions {
         Sessions {
             book: Session {
+                sign_in: None,
                 url: String::new(),
                 host: String::new(),
                 port: 0,

@@ -216,6 +216,9 @@ impl ChartWorkspace {
             PineAlertEditorOutcome::OpenMarketSettings(DataSource::Oanda) => {
                 Some(WorkspaceAction::OpenOandaSettings)
             }
+            PineAlertEditorOutcome::OpenMarketSettings(DataSource::Tradovate) => {
+                Some(WorkspaceAction::OpenTradovateSettings)
+            }
             PineAlertEditorOutcome::OpenMarketSettings(DataSource::Tiingo) => {
                 Some(WorkspaceAction::OpenTiingoSettings)
             }

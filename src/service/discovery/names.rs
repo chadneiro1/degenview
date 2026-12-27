@@ -131,6 +131,15 @@ impl Directory {
                     .and_then(|quote| currency_name(&quote))
                     .map(str::to_owned),
             },
+            // A product's name describes every contract of it.
+            DataSource::Tradovate => AssetNames {
+                base: result
+                    .source
+                    .contract(&result.full_symbol)
+                    .map(|product| product.name.to_owned())
+                    .or_else(|| result.company().and_then(sanitize)),
+                quote: None,
+            },
             DataSource::Deriv => AssetNames {
                 base: result
                     .source

@@ -5,6 +5,8 @@ picker, on chart cards and in watchlists. Each belongs to its owner and stands f
 Binance, Coinbase, OKX, Kraken, Bybit, Bitget, KuCoin, Gate.io, MEXC, Bitvavo, Bitstamp, Robinhood, Hyperliquid, CoinGecko, CoinMarketCap, DEXScreener, Alpaca, Yahoo Finance, Tiingo, biquote, Vietcap, the Moscow Exchange, Deriv, Polymarket and Kalshi. They are
 not licensed under the application's GPL-3.0-only terms.
 
+Tradovate's futures wear `futures.svg`, the app's own mark (two candles on gray), not Tradovate's: its API licence allows no use of its name or logo without NinjaTrader's approval.
+
 The crypto market caps (`CRYPTOCAP`) are CoinMarketCap's website data and wear its mark (`coinmarketcap.svg`) in the venue column; their rows have artwork of their own (a mark for a cap, a coin's logo for a dominance).
 
 A new provider adds its mark here (one file named after the provider, `.svg` where the owner publishes one),

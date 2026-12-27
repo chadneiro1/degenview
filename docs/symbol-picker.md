@@ -112,7 +112,7 @@ menu offers them: not for a market already on the chart, nor for an add that Ret
     (`search::yahoo_contracts`).
   - **Futures** lists Yahoo's own list of futures (metals and energy such as `GC=F` gold and `CL=F` WTI,
     the equity indices `ES=F`, `NQ=F`, `YM=F`, `RTY=F`, and the grains `ZC=F` corn, `ZW=F`, `KE=F`,
-    `ZS=F`, `ZM=F`, `ZL=F`; found by `GOLD`, `BRENT`, `CORN` too) and nothing else: the venue pull-down offers only Yahoo, and Oanda's and
+    `ZS=F`, `ZM=F`, `ZL=F`; found by `GOLD`, `BRENT`, `CORN` too) and Tradovate's CME futures (`@ES`, `ESZ6`; only with a saved login, else a notice offers Settings ▸ Tradovate), nothing else: the venue pull-down offers Yahoo and Tradovate, and Oanda's and
     Tiingo's metal and oil CFDs stay under Forex. Rows say "Futures". With the box empty, and
     nothing recent, all of them are listed. Neither tab's Yahoo rows are under Stocks.
   - **Watchlists** lists the markets of the user's watchlists, one captioned group per list in the
@@ -197,7 +197,7 @@ menu offers them: not for a market already on the chart, nor for an add that Ret
     symbol is searched on every venue of the tab (a venue picked in the pull-down does not narrow it,
     as the prefix overrides it) and listed under "POLONIEX isn't supported · matches from
     other venues", and with no match the card reads "POLONIEX isn't supported. Searched: Binance,
-    Coinbase, OKX, Kraken, Bybit, Bitget, KuCoin, Gate.io, MEXC, Bitvavo, Bitstamp, Robinhood, Hyperliquid, CRYPTOCAP, DEXScreener, CoinGecko, Alpaca, Yahoo Finance, Vietcap, Moscow Exchange, Tiingo, Oanda, biquote, and Deriv." A plain miss reads
+    Coinbase, OKX, Kraken, Bybit, Bitget, KuCoin, Gate.io, MEXC, Bitvavo, Bitstamp, Robinhood, Hyperliquid, CRYPTOCAP, DEXScreener, CoinGecko, Alpaca, Yahoo Finance, Vietcap, Moscow Exchange, Tiingo, Oanda, biquote, Tradovate, and Deriv." A plain miss reads
     "Nothing matches “zzz”. Searched:
     …" with the venues asked (the pull-down's one, or the tab's). Return on no result does nothing.
   - **A builder's dex is not a venue.** Hyperliquid writes the markets of a third party's dex

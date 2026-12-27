@@ -340,14 +340,20 @@ fn run_session(
             if shutdown.load(Ordering::Acquire) {
                 return;
             }
-            let subscribed = match changes {
-                Some(changes) => {
-                    // A quiet socket must still send a change soon.
-                    set_read_timeout(&mut socket, CHANGE_POLL).is_ok()
-                        && send_all(&mut socket, &changes.on_connect(session))
-                }
-                None => send_all(&mut socket, &session.subscribe),
-            };
+            // A sign-in is worded for this connection: a token the session was opened with may
+            // have run out since. None to be had is a connection that failed.
+            let signed_in = session.sign_in.as_ref().is_none_or(|sign_in| {
+                sign_in().is_some_and(|message| send_all(&mut socket, &[message]))
+            });
+            let subscribed = signed_in
+                && match changes {
+                    Some(changes) => {
+                        // A quiet socket must still send a change soon.
+                        set_read_timeout(&mut socket, CHANGE_POLL).is_ok()
+                            && send_all(&mut socket, &changes.on_connect(session))
+                    }
+                    None => send_all(&mut socket, &session.subscribe),
+                };
             if subscribed {
                 let mut health = Health::new(session.max_data_silence, session.keepalive, route);
                 on_link(true);
@@ -432,6 +438,7 @@ mod tests {
     fn a_session_sends_every_subscribe_message_in_order_after_each_connect() {
         let (port, server) = serve_many(3, &["tick"]);
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -441,6 +448,48 @@ mod tests {
         };
         run(&session, &AtomicBool::new(false), |_| false);
         assert_eq!(server.join().unwrap(), ["one", "two", "three"]);
+    }
+
+    #[test]
+    fn a_sign_in_is_worded_afresh_and_sent_first_at_every_connect() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let mut heard = Vec::new();
+            for reply in [None, Some("tick")] {
+                let (stream, _) = listener.accept().unwrap();
+                let mut socket = tungstenite::accept(stream).unwrap();
+                for _ in 0..2 {
+                    heard.push(socket.read().unwrap().into_text().unwrap().to_string());
+                }
+                if let Some(reply) = reply {
+                    socket.send(Message::Text(reply.into())).unwrap();
+                    std::thread::sleep(Duration::from_millis(300));
+                }
+            }
+            heard
+        });
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = std::sync::Arc::clone(&count);
+        let session = Session {
+            url: format!("ws://127.0.0.1:{port}"),
+            host: "127.0.0.1".to_owned(),
+            port,
+            sign_in: Some(std::sync::Arc::new(move || {
+                Some(format!(
+                    "sign-in-{}",
+                    counted.fetch_add(1, Ordering::SeqCst) + 1
+                ))
+            })),
+            subscribe: vec!["subscribe".to_owned()],
+            max_data_silence: Duration::from_secs(60),
+            keepalive: Keepalive::Frame,
+        };
+        run(&session, &AtomicBool::new(false), |text| text != "tick");
+        assert_eq!(
+            server.join().unwrap(),
+            ["sign-in-1", "subscribe", "sign-in-2", "subscribe"]
+        );
     }
 
     #[test]
@@ -465,6 +514,7 @@ mod tests {
             [opened, changed, reopened]
         });
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -504,6 +554,7 @@ mod tests {
             matches!(socket.read(), Ok(Message::Text(_)))
         });
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -539,6 +590,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(300));
         });
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -559,6 +611,7 @@ mod tests {
     fn a_session_subscribes_and_hands_over_what_it_reads() {
         let (port, server) = serve(&["tick"]);
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -593,6 +646,7 @@ mod tests {
     fn a_binary_message_is_a_frame_and_text_only_callers_skip_it() {
         let (port, server) = serve_binary(&[1, 2, 3]);
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -614,6 +668,7 @@ mod tests {
         // no callback.
         let (port, server) = serve_binary(&[0xff]);
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -641,6 +696,7 @@ mod tests {
     fn a_text_heartbeat_answer_is_not_data() {
         let (port, server) = serve(&["pong", "tick"]);
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -668,6 +724,7 @@ mod tests {
             r#"{"topic":"tickers.BTCUSDT","data":{}}"#,
         ]);
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,
@@ -713,6 +770,7 @@ mod tests {
             false
         });
         let session = Session {
+            sign_in: None,
             url: format!("ws://127.0.0.1:{port}"),
             host: "127.0.0.1".to_owned(),
             port,

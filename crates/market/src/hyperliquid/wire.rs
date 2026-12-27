@@ -55,6 +55,7 @@ pub(super) fn message(method: &str, subscription: &Value) -> String {
 /// A connection that subscribes to every one of `subscriptions`.
 pub(super) fn session(subscriptions: impl IntoIterator<Item = Value>) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/ws"),
         host: HOST.to_owned(),
         port: 443,

@@ -400,6 +400,20 @@ const OANDA: [Timeframe; 19] = [
 /// 17:00 New York.
 const TIINGO: [Timeframe; 1] = [minutes(30)];
 
+/// The bars Tradovate's `md/getChart` is asked for: `MinuteBar` of these sizes, which it cuts from
+/// the session's open like the Globex grid. Its `DailyBar` is not asked for: it says nothing of
+/// which trading day a bar stands for, so days fold from hours, cut on the grid.
+const TRADOVATE: [Timeframe; 8] = [
+    minutes(1),
+    minutes(2),
+    minutes(3),
+    minutes(5),
+    minutes(10),
+    minutes(15),
+    minutes(30),
+    hours(1),
+];
+
 /// biquote's `interval`s. Its bars are cut on the UTC clock; longer lengths fold from days, and it
 /// keeps only a few hundred bars of each.
 const BIQUOTE: [Timeframe; 7] = [
@@ -454,6 +468,7 @@ impl DataSource {
             Self::Moex => &MOEX,
             Self::Oanda => &OANDA,
             Self::Tiingo => &TIINGO,
+            Self::Tradovate => &TRADOVATE,
             Self::Biquote => &BIQUOTE,
             Self::DexScreener => &GECKOTERMINAL,
             Self::CoinGecko
@@ -727,6 +742,7 @@ impl DataSource {
             | Self::Yahoo
             | Self::Oanda
             | Self::Tiingo
+            | Self::Tradovate
             | Self::Biquote
             | Self::Deriv
             | Self::Vci
@@ -751,6 +767,7 @@ impl DataSource {
             Self::Vci => Grid::Zoned(&crate::market::bucket::VIETNAM_ZONE),
             Self::Moex => Grid::Zoned(&crate::market::bucket::MOSCOW_ZONE),
             Self::Tiingo => Grid::Forex,
+            Self::Tradovate => Grid::Globex,
             _ => Grid::Utc,
         }
     }
@@ -965,6 +982,7 @@ impl DataSource {
             | Self::Moex
             | Self::Oanda
             | Self::Tiingo
+            | Self::Tradovate
             | Self::Biquote
             | Self::Deriv
             | Self::DexScreener => self.plan(timeframe).is_some(),

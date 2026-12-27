@@ -1176,6 +1176,9 @@ fn show_market_picker(
         Some(symbol_picker::Output::OpenOandaSettings) => Some(
             PineAlertEditorOutcome::OpenMarketSettings(DataSource::Oanda),
         ),
+        Some(symbol_picker::Output::OpenTradovateSettings) => Some(
+            PineAlertEditorOutcome::OpenMarketSettings(DataSource::Tradovate),
+        ),
         Some(symbol_picker::Output::OpenTiingoSettings) => Some(
             PineAlertEditorOutcome::OpenMarketSettings(DataSource::Tiingo),
         ),

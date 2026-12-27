@@ -33,6 +33,7 @@ impl DepthVenue for Book<'_> {
         Sessions {
             trades: None,
             book: Session {
+                sign_in: None,
                 url: SOCKET_URL.to_owned(),
                 host: HOST.to_owned(),
                 port: 443,

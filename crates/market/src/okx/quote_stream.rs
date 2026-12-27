@@ -18,6 +18,7 @@ fn session(products: &[VenueSymbol]) -> Session {
         .map(|product| json!({"channel": "tickers", "instId": product.as_str()}))
         .collect();
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/ws/v5/public"),
         host: HOST.to_owned(),
         port: 443,

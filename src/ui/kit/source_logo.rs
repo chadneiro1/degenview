@@ -31,6 +31,8 @@ fn source(source: DataSource) -> ImageSource<'static> {
         DataSource::Yahoo => egui::include_image!("../../../assets/source_logos/yahoo.svg"),
         DataSource::Oanda => egui::include_image!("../../../assets/source_logos/oanda.svg"),
         DataSource::Tiingo => egui::include_image!("../../../assets/source_logos/tiingo.svg"),
+        // The app's own mark: Tradovate's may not be used without its owner's approval.
+        DataSource::Tradovate => egui::include_image!("../../../assets/source_logos/futures.svg"),
         DataSource::Biquote => egui::include_image!("../../../assets/source_logos/biquote.svg"),
         DataSource::Deriv => egui::include_image!("../../../assets/source_logos/deriv.svg"),
         DataSource::Vci => egui::include_image!("../../../assets/source_logos/vci.svg"),

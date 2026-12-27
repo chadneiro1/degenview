@@ -4,7 +4,7 @@
 
 use crate::service::net::ws::{self, Route};
 use degenview_market::ports::http::Error;
-use degenview_market::ports::socket::{Question, Socket};
+use degenview_market::ports::socket::{Conversation, Heard, Question, Socket};
 use degenview_market_core::lock::lock;
 use std::io;
 use std::net::TcpStream;
@@ -83,7 +83,84 @@ fn exchange(connection: &mut Connection, message: &str, within: Duration) -> Res
     }
 }
 
+/// How often a conversation looks up from a read: often enough for its beat to keep time.
+const READ_SLICE: Duration = Duration::from_millis(250);
+
+/// Holds `conversation` on `connection`: each step's message, then what is read until the step
+/// hears what it waits for. A step has [`ANSWER_WITHIN`] from the last message heard; a beat goes
+/// out whenever the client has said nothing for its interval.
+fn hold(
+    connection: &mut Connection,
+    conversation: &Conversation<'_>,
+    within: Duration,
+) -> Result<Vec<String>, Error> {
+    let failed = |error: tungstenite::Error| Error::Network(error.to_string());
+    ws::set_read_timeout(connection, READ_SLICE)
+        .map_err(|error| Error::Network(error.to_string()))?;
+    let mut heard = Vec::new();
+    let mut said = Instant::now();
+    for step in conversation.steps {
+        if let Some(message) = step.send {
+            connection
+                .send(Message::Text(message.into()))
+                .map_err(failed)?;
+            said = Instant::now();
+        }
+        let mut last_heard = Instant::now();
+        loop {
+            if let Some((beat, every)) = conversation.beat
+                && said.elapsed() >= every
+            {
+                connection
+                    .send(Message::Text(beat.into()))
+                    .map_err(failed)?;
+                said = Instant::now();
+            }
+            match connection.read() {
+                Ok(Message::Text(text)) => {
+                    last_heard = Instant::now();
+                    let verdict = (step.until)(text.as_str());
+                    heard.push(text.as_str().to_owned());
+                    match verdict {
+                        Heard::Waiting => {}
+                        Heard::Next => break,
+                        Heard::Stop => return Ok(heard),
+                    }
+                }
+                Ok(Message::Close(_)) => {
+                    return Err(Error::Network("the connection closed".to_owned()));
+                }
+                Ok(_) => {}
+                Err(tungstenite::Error::Io(error))
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                    ) => {}
+                Err(error) => return Err(failed(error)),
+            }
+            if last_heard.elapsed() >= within {
+                return Err(Error::Network("no answer in time".to_owned()));
+            }
+        }
+    }
+    Ok(heard)
+}
+
 impl Socket for NetSocket {
+    /// A connection of its own, closed when the conversation ends: what it subscribed to on the
+    /// way (Tradovate's history goes on as live bars) ends with it.
+    fn converse(&self, conversation: &Conversation<'_>) -> Result<Vec<String>, Error> {
+        if let Some(pace) = conversation.pace {
+            super::http::wait(pace);
+        }
+        let (mut connection, _route) =
+            ws::connect(conversation.url, conversation.host, conversation.port)
+                .map_err(Error::Network)?;
+        let heard = hold(&mut connection, conversation, ANSWER_WITHIN);
+        let _ = connection.close(None);
+        heard
+    }
+
     fn ask(&self, question: &Question<'_>) -> Result<String, Error> {
         if let Some(pace) = question.pace {
             super::http::wait(pace);
@@ -147,6 +224,59 @@ mod tests {
             .collect();
         assert_eq!(answers, ["0:a", "0:b", "1:c", "1:d"]);
         server.join().unwrap();
+    }
+
+    #[test]
+    fn a_conversation_speaks_in_turn_and_ends_when_the_last_step_hears_its_answer() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut socket = tungstenite::accept(stream).unwrap();
+            socket.send(Message::Text("o".into())).unwrap();
+            let sign_in = socket.read().unwrap().into_text().unwrap().to_string();
+            socket.send(Message::Text("signed in".into())).unwrap();
+            let ask = socket.read().unwrap().into_text().unwrap().to_string();
+            for part in ["part 1", "part 2", "done"] {
+                socket.send(Message::Text(part.into())).unwrap();
+            }
+            [sign_in, ask]
+        });
+        let is = |wanted: &'static str| {
+            move |text: &str| {
+                if text == wanted {
+                    Heard::Next
+                } else {
+                    Heard::Waiting
+                }
+            }
+        };
+        let (greeted, signed_in, done) = (is("o"), is("signed in"), is("done"));
+        let heard = NetSocket::default()
+            .converse(&Conversation {
+                url: &format!("ws://127.0.0.1:{port}"),
+                host: "127.0.0.1",
+                port,
+                steps: &[
+                    degenview_market::ports::socket::Step {
+                        send: None,
+                        until: &greeted,
+                    },
+                    degenview_market::ports::socket::Step {
+                        send: Some("sign in"),
+                        until: &signed_in,
+                    },
+                    degenview_market::ports::socket::Step {
+                        send: Some("ask"),
+                        until: &done,
+                    },
+                ],
+                beat: None,
+                pace: None,
+            })
+            .unwrap();
+        assert_eq!(heard, ["o", "signed in", "part 1", "part 2", "done"]);
+        assert_eq!(server.join().unwrap(), ["sign in", "ask"]);
     }
 
     #[test]

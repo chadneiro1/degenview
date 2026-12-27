@@ -1,5 +1,5 @@
 //! The app's Settings window: a sidebar of badge-and-title rows beside the selected page —
-//! Appearance, Graphics, Alpaca, Oanda, CoinMarketCap, Data Sources, Notifications (how alerts are delivered, and the
+//! Appearance, Graphics, Alpaca, Oanda, Tradovate, CoinMarketCap, Data Sources, Notifications (how alerts are delivered, and the
 //! background agent's health), Webhooks, Storage (the cache) and About.
 //!
 //! A pure view: it reads settings values and returns `SettingsAction`s for the host.
@@ -30,7 +30,7 @@ pub const SIDEBAR_WIDTH: f32 = 224.0;
 /// The Settings window: the sidebar and a 616-point page.
 pub const WINDOW_SIZE: Vec2 = Vec2::new(840.0, 600.0);
 /// The smallest the window can be made: tall enough for every sidebar row.
-pub const MIN_SIZE: Vec2 = Vec2::new(520.0, 564.0);
+pub const MIN_SIZE: Vec2 = Vec2::new(520.0, 592.0);
 
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum SettingsSection {
@@ -40,6 +40,7 @@ pub enum SettingsSection {
     Graphics,
     Alpaca,
     Oanda,
+    Tradovate,
     Tiingo,
     Brokers,
     CoinMarketCap,
@@ -57,12 +58,13 @@ pub enum SettingsSection {
 }
 
 impl SettingsSection {
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 20] = [
         Self::Appearance,
         Self::PineStudio,
         Self::Graphics,
         Self::Alpaca,
         Self::Oanda,
+        Self::Tradovate,
         Self::Tiingo,
         Self::Brokers,
         Self::CoinMarketCap,
@@ -93,6 +95,7 @@ impl SettingsSection {
             Self::PineStudio => tr!("Pine Studio"),
             Self::Alpaca => "Alpaca",
             Self::Oanda => "Oanda",
+            Self::Tradovate => "Tradovate",
             Self::Tiingo => "Tiingo",
             Self::Brokers => tr!("Brokers"),
             Self::CoinMarketCap => "CoinMarketCap",
@@ -118,6 +121,7 @@ impl SettingsSection {
             Self::PineStudio => Color32::from_rgb(172, 142, 104),
             Self::Alpaca => Color32::from_rgb(255, 159, 10),
             Self::Oanda => Color32::from_rgb(0, 166, 81),
+            Self::Tradovate => Color32::from_rgb(100, 116, 139),
             Self::Tiingo => Color32::from_rgb(88, 86, 214),
             Self::Brokers => Color32::from_rgb(255, 112, 67),
             Self::CoinMarketCap => Color32::from_rgb(10, 132, 255),
@@ -143,6 +147,7 @@ impl SettingsSection {
             Self::PineStudio => "pinestudio",
             Self::Alpaca => "alpaca",
             Self::Oanda => "oanda",
+            Self::Tradovate => "tradovate",
             Self::Tiingo => "tiingo",
             Self::Brokers => "brokers",
             Self::CoinMarketCap => "coinmarketcap",
@@ -394,6 +399,7 @@ impl SettingsSection {
             Self::PineStudio => Icon::AngleBrackets,
             Self::Alpaca => Icon::AlpacaMark,
             Self::Oanda => Icon::OandaMark,
+            Self::Tradovate => Icon::FuturesMark,
             Self::Tiingo => Icon::TiingoMark,
             Self::Brokers => Icon::ArrowLeftRight,
             Self::CoinMarketCap => Icon::CoinMarketCapMark,
@@ -555,6 +561,14 @@ pub fn show(
                 section,
                 tr!("Connect Oanda to chart forex, metals and index CFDs in DegenView."),
                 |ui| api_keys::oanda_body(ui, &mut forms.api_keys),
+            );
+        }
+        SettingsSection::Tradovate => {
+            page_shell(
+                &mut page,
+                section,
+                tr!("Connect your Tradovate account to chart CME futures in DegenView."),
+                |ui| api_keys::tradovate_body(ui, &mut forms.api_keys),
             );
         }
         SettingsSection::Tiingo => {

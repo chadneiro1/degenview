@@ -211,15 +211,17 @@ mod credentials {
     use super::super::credentials::KeychainCredentials;
     use crate::service::keychain::api_keys::{
         AlpacaCredentials, AlpacaCredentialsStore, AlpacaSignIn, AlpacaSignInStore, ApiKeyStore,
-        CMC_KEY, MemoryBackend, OandaCredentialsStore, TIINGO_KEY,
+        CMC_KEY, MemoryBackend, OandaCredentialsStore, TIINGO_KEY, TradovateCredentialsStore,
     };
     use degenview_market::ports::credentials::{AlpacaAuth, Credentials};
     use degenview_market_core::market::oanda::{OandaCredentials, OandaEnvironment};
+    use degenview_market_core::market::tradovate::{TradovateCredentials, TradovateEnvironment};
 
     struct Stores {
         alpaca: AlpacaCredentialsStore,
         alpaca_sign_in: AlpacaSignInStore,
         oanda: OandaCredentialsStore,
+        tradovate: TradovateCredentialsStore,
         cmc: ApiKeyStore,
         tiingo: ApiKeyStore,
     }
@@ -230,6 +232,7 @@ mod credentials {
             alpaca: AlpacaCredentialsStore::with_backend(Box::new(MemoryBackend::default())),
             alpaca_sign_in: AlpacaSignInStore::with_backend(Box::new(MemoryBackend::default())),
             oanda: OandaCredentialsStore::with_backend(Box::new(MemoryBackend::default())),
+            tradovate: TradovateCredentialsStore::with_backend(Box::new(MemoryBackend::default())),
             cmc: ApiKeyStore::with_backend(CMC_KEY, Box::new(MemoryBackend::default())),
             tiingo: ApiKeyStore::with_backend(TIINGO_KEY, Box::new(MemoryBackend::default())),
         }
@@ -240,6 +243,7 @@ mod credentials {
             &stores.alpaca,
             &stores.alpaca_sign_in,
             &stores.oanda,
+            &stores.tradovate,
             &stores.cmc,
             &stores.tiingo,
             env,
@@ -318,6 +322,68 @@ mod credentials {
             Some(AlpacaAuth::keys("alpaca-id", "alpaca-secret")),
             "the keys were kept"
         );
+    }
+
+    #[test]
+    fn a_tradovate_login_is_saved_with_a_device_of_its_own_that_stays() {
+        let stores = stores();
+        let typed = TradovateCredentials {
+            username: " trader ".to_owned(),
+            password: " pass word ".to_owned(),
+            cid: "1234".to_owned(),
+            secret: "secret".to_owned(),
+            environment: TradovateEnvironment::Demo,
+            device_id: String::new(),
+        };
+        stores.tradovate.save(&typed).unwrap();
+        let credentials = over(&stores, no_env);
+        let saved = credentials.tradovate().unwrap();
+        assert_eq!(saved.username, "trader");
+        assert_eq!(saved.password, " pass word ", "a password is kept as typed");
+        assert!(
+            saved.device_id.starts_with("degenview-"),
+            "{}",
+            saved.device_id
+        );
+        // Saved again from what the page holds, the device is the one it had.
+        stores.tradovate.save(&saved).unwrap();
+        assert_eq!(credentials.tradovate().unwrap().device_id, saved.device_id);
+
+        // Without a password nothing is saved.
+        stores
+            .tradovate
+            .save(&TradovateCredentials {
+                password: String::new(),
+                ..saved
+            })
+            .unwrap();
+        assert_eq!(credentials.tradovate(), None);
+    }
+
+    #[test]
+    fn a_tradovate_login_from_the_environment_names_a_real_environment() {
+        fn env_named(environment: &'static str) -> impl Fn(&str) -> Option<String> {
+            move |name| match name {
+                "DEGENVIEW_TRADOVATE_USERNAME" => Some("trader".to_owned()),
+                "DEGENVIEW_TRADOVATE_PASSWORD" => Some("pw".to_owned()),
+                "DEGENVIEW_TRADOVATE_CID" => Some("1".to_owned()),
+                "DEGENVIEW_TRADOVATE_SECRET" => Some("s".to_owned()),
+                "DEGENVIEW_TRADOVATE_ENVIRONMENT" => Some(environment.to_owned()),
+                _ => None,
+            }
+        }
+        let store = TradovateCredentialsStore::with_backend(Box::new(MemoryBackend::default()));
+        let login = |environment| {
+            crate::service::keychain::api_keys::tradovate_credentials_with(
+                &store,
+                &env_named(environment),
+            )
+        };
+        assert_eq!(
+            login("demo").unwrap().environment,
+            TradovateEnvironment::Demo
+        );
+        assert_eq!(login("dmeo"), None, "a misspelt environment is no login");
     }
 
     #[test]

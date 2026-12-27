@@ -32,6 +32,7 @@ pub mod search_text;
 pub mod session;
 pub(crate) mod source;
 pub(crate) mod timeframe;
+pub mod tradovate;
 pub mod trend;
 pub mod venue;
 pub mod well_known;

@@ -19,6 +19,7 @@ fn session(symbols: &[VenueSymbol], base: Timeframe) -> Option<Session> {
         .map(|symbol| json!({"channel": channel, "instId": symbol.as_str()}))
         .collect();
     Some(Session {
+        sign_in: None,
         url: format!("wss://{HOST}/ws/v5/business"),
         host: HOST.to_owned(),
         port: 443,

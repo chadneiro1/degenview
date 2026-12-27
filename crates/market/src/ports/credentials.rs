@@ -3,6 +3,7 @@
 //! what it was given down, so the pages of one history are all signed by one login.
 
 use degenview_market_core::market::oanda::OandaCredentials;
+use degenview_market_core::market::tradovate::TradovateCredentials;
 
 /// How a request to Alpaca proves whose account it is: the key id and secret the user pasted in
 /// Settings, or the token Alpaca's sign-in gave DegenView. Alpaca takes either on every API it
@@ -76,6 +77,9 @@ pub trait Credentials: Send + Sync {
 
     /// Oanda's account, access token and the environment they belong to.
     fn oanda(&self) -> Option<OandaCredentials>;
+
+    /// The Tradovate account and API key DegenView signs in with.
+    fn tradovate(&self) -> Option<TradovateCredentials>;
 
     /// CoinMarketCap's API key. Its public endpoints answer without one, at lower limits.
     fn cmc(&self) -> Option<String>;

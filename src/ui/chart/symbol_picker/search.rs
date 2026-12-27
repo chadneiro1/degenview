@@ -42,7 +42,7 @@ const RELATED_LIMIT: usize = 6;
 
 /// The markets the picker lists, in the order the providers are asked (and so the order exchanges
 /// that list the same market appear in).
-pub const PROVIDERS: [DataSource; 24] = [
+pub const PROVIDERS: [DataSource; 25] = [
     DataSource::Binance,
     DataSource::Coinbase,
     DataSource::Okx,
@@ -71,6 +71,8 @@ pub const PROVIDERS: [DataSource; 24] = [
     DataSource::Oanda,
     // Indicative prices from third parties: listed after the venues markets trade on.
     DataSource::Biquote,
+    // Futures from the user's own Tradovate account, which few have.
+    DataSource::Tradovate,
     // Indices Deriv generates itself, a market nowhere else.
     DataSource::Deriv,
 ];
@@ -101,7 +103,8 @@ pub enum Scope {
     /// Oanda's and Tiingo's forex, metals and index CFDs, Yahoo's currency pairs, and biquote's
     /// currencies and metals.
     Forex,
-    /// Yahoo's own list of futures: gold, silver, oil, natural gas and more.
+    /// Yahoo's own list of futures (gold, silver, oil, natural gas and more) and Tradovate's CME
+    /// futures.
     Futures,
     /// The options on a US stock or ETF: the stock is chosen first, then a contract of it.
     Options,
@@ -164,7 +167,7 @@ impl Scope {
                     || source == DataSource::Deriv
             }
             Self::Forex => source.is_forex() || source == DataSource::Yahoo,
-            Self::Futures => source == DataSource::Yahoo,
+            Self::Futures => source == DataSource::Yahoo || source == DataSource::Tradovate,
             Self::Options => source.lists_options(),
             // The market caps are figures of the crypto market and are listed with it, as indices
             // too (an index and a market are different things to a tab, not to a provider).
@@ -173,6 +176,7 @@ impl Scope {
                     && !source.lists_stocks()
                     && !source.is_forex()
                     && source != DataSource::Deriv
+                    && source != DataSource::Tradovate
             }
             Self::Predictions => PREDICTION_PROVIDERS.contains(&source),
             Self::Dashboards => source == DataSource::CoinMarketCap,
@@ -401,6 +405,7 @@ pub fn market_kind(source: DataSource) -> &'static str {
             tr!("Stock")
         }
         DataSource::Oanda | DataSource::Tiingo | DataSource::Biquote => tr!("Forex"),
+        DataSource::Tradovate => tr!("Futures"),
         DataSource::Polymarket | DataSource::Kalshi => tr!("Prediction"),
         DataSource::CoinMarketCap | DataSource::CryptoCap => tr!("Index"),
         DataSource::Formula => tr!("Spread"),
@@ -483,6 +488,7 @@ pub fn venue_group(source: DataSource) -> &'static str {
             tr!("Stocks & forex")
         }
         DataSource::Deriv => tr!("Synthetic indices"),
+        DataSource::Tradovate => tr!("Futures"),
         DataSource::Polymarket | DataSource::Kalshi => tr!("Predictions"),
         DataSource::CoinMarketCap => tr!("Index"),
         DataSource::Formula => tr!("Formula"),
@@ -1091,6 +1097,7 @@ mod tests {
             DataSource::Oanda,
             DataSource::Tiingo,
             DataSource::Biquote,
+            DataSource::Tradovate,
             DataSource::CryptoCap,
             DataSource::Deriv,
         ] {

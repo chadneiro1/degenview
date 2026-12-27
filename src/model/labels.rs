@@ -13,6 +13,7 @@ use degenview_market_core::market::formula::{self, FormulaError};
 use degenview_market_core::market::oanda::OandaEnvironment;
 use degenview_market_core::market::quote::ExtendedSession;
 use degenview_market_core::market::session::SessionMode;
+use degenview_market_core::market::tradovate::TradovateEnvironment;
 use degenview_market_core::{DataSource, Listing, TimeUnit, Timeframe};
 use std::time::Duration;
 
@@ -103,6 +104,13 @@ pub fn oanda_environment(environment: OandaEnvironment) -> &'static str {
     match environment {
         OandaEnvironment::Live => tr_c!("Oanda environment", "Live"),
         OandaEnvironment::Practice => tr_c!("Oanda environment", "Practice"),
+    }
+}
+
+pub fn tradovate_environment(environment: TradovateEnvironment) -> &'static str {
+    match environment {
+        TradovateEnvironment::Live => tr_c!("Tradovate environment", "Live"),
+        TradovateEnvironment::Demo => tr_c!("Tradovate environment", "Demo"),
     }
 }
 

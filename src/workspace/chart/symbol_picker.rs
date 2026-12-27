@@ -123,6 +123,9 @@ impl ChartWorkspace {
             }
             Some(Output::OpenAlpacaSettings) => actions.push(WorkspaceAction::OpenAlpacaSettings),
             Some(Output::OpenOandaSettings) => actions.push(WorkspaceAction::OpenOandaSettings),
+            Some(Output::OpenTradovateSettings) => {
+                actions.push(WorkspaceAction::OpenTradovateSettings);
+            }
             Some(Output::OpenTiingoSettings) => actions.push(WorkspaceAction::OpenTiingoSettings),
             None => {}
         }

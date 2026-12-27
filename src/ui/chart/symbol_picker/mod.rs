@@ -104,6 +104,8 @@ pub enum Output {
     OpenAlpacaSettings,
     /// Open Settings on the Oanda page; the picker stays open.
     OpenOandaSettings,
+    /// Open Settings on the Tradovate page; the picker stays open.
+    OpenTradovateSettings,
     /// Open Settings on the Tiingo page; the picker stays open.
     OpenTiingoSettings,
 }
@@ -535,6 +537,7 @@ impl SymbolPicker {
             output = Some(match page {
                 SettingsPage::Alpaca => Output::OpenAlpacaSettings,
                 SettingsPage::Oanda => Output::OpenOandaSettings,
+                SettingsPage::Tradovate => Output::OpenTradovateSettings,
                 SettingsPage::Tiingo => Output::OpenTiingoSettings,
             });
         }

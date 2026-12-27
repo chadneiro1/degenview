@@ -88,6 +88,8 @@ enum AppAction {
     OpenSecSettings,
     /// Open Settings on the Oanda page.
     OpenOandaSettings,
+    /// Open Settings on the Tradovate page.
+    OpenTradovateSettings,
     /// Open Settings on the Tiingo page.
     OpenTiingoSettings,
     OpenBrokerSettings,

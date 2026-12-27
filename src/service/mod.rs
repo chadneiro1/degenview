@@ -43,6 +43,7 @@ use degenview_market::venue::search::{SearchResult, StockListing};
 use degenview_market_core::exchange::Exchange;
 use degenview_market_core::market::cmc::LatestReading;
 use degenview_market_core::market::oanda::OandaCredentials;
+use degenview_market_core::market::tradovate::TradovateCredentials;
 use degenview_market_core::{DataSource, Kline, Listing, PmSeries, Timeframe, VenueSymbol};
 
 /// The venue behind `source`.
@@ -128,6 +129,11 @@ pub fn alpaca_test_sign_in(access_token: &str) -> Result<(), ProviderError> {
 /// Settings ▸ Oanda ▸ Test Connection, with the login typed on the page.
 pub fn oanda_test_connection(login: &OandaCredentials) -> Result<(), ProviderError> {
     wiring::venues().oanda.test_connection(login)
+}
+
+/// Settings ▸ Tradovate ▸ Test Connection, with the login typed on the page.
+pub fn tradovate_test_connection(login: &TradovateCredentials) -> Result<(), ProviderError> {
+    wiring::venues().tradovate.test_connection(login)
 }
 
 /// Settings ▸ CoinMarketCap ▸ Test Connection, with the key saved (or in the environment).

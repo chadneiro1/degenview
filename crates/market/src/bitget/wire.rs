@@ -98,6 +98,7 @@ const HOST: &str = "ws.bitget.com";
 /// market is refused alone, so markets share a message. The heartbeat is the text `"ping"`.
 pub(crate) fn session(args: &[Value]) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}/v2/ws/public"),
         host: HOST.to_owned(),
         port: 443,

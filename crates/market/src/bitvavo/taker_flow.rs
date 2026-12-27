@@ -15,6 +15,7 @@ use std::time::Duration;
 fn session(asset: &str) -> Session {
     let market = format!("{asset}-EUR");
     Session {
+        sign_in: None,
         url: SOCKET_URL.to_owned(),
         host: HOST.to_owned(),
         port: 443,

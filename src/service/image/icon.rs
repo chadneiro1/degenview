@@ -265,10 +265,11 @@ fn resolve(source: DataSource, ticker: &str, base: &str) -> (Option<String>, boo
     }
     // A Vietnamese or a Russian share has no artwork service: a coin sharing its ticker would lend
     // it the coin's picture, and a US logo service would fetch the wrong company. A synthetic
-    // index has nothing behind it: its emblem is put together.
+    // index has nothing behind it: its emblem is put together. Nor has a future, whose product
+    // code (`ES`) is some company's ticker.
     if matches!(
         source,
-        DataSource::Vci | DataSource::Moex | DataSource::Deriv
+        DataSource::Vci | DataSource::Moex | DataSource::Deriv | DataSource::Tradovate
     ) {
         return (None, false);
     }

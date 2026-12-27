@@ -3,13 +3,23 @@
 //! proxy, TLS, the read deadlines, reconnecting with a backoff) is the transport's
 //! (`service::net::ws`), so a venue and its tests never need a network.
 
+use std::sync::Arc;
 use std::time::Duration;
+
+/// The message that signs a connection in, worded afresh for every connect: a service whose
+/// sign-in is a token that expires (Tradovate's, after about an hour and a half) cannot be sent
+/// the one the feed was opened with again. `None`: there is no sign-in to be had now (the login
+/// was removed or refused), and the connection is given up as one that failed.
+pub type SignIn = Arc<dyn Fn() -> Option<String> + Send + Sync>;
 
 /// One feed's connection: where it connects, what it subscribes to and how it is kept alive.
 pub struct Session {
     pub url: String,
     pub host: String,
     pub port: u16,
+    /// Sent first after every (re)connect, before `subscribe`, where the service wants a sign-in
+    /// that has to be fresh.
+    pub sign_in: Option<SignIn>,
     /// Sent in order, one message each, after every (re)connect; empty for a feed that subscribes
     /// through its URL.
     pub subscribe: Vec<String>,

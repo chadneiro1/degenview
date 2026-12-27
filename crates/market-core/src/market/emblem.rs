@@ -127,6 +127,10 @@ pub fn of(source: DataSource, symbol: &str) -> Option<Emblem> {
             back: None,
         });
     }
+    if source == DataSource::Tradovate {
+        return crate::market::tradovate::root_of(symbol)
+            .and_then(|root| future(&root.to_ascii_uppercase()));
+    }
     if source.is_index(symbol) {
         return index(&match source {
             DataSource::Yahoo => symbol.trim().to_ascii_uppercase(),
@@ -139,6 +143,37 @@ pub fn of(source: DataSource, symbol: &str) -> Option<Emblem> {
     let front = side(&source.base_asset(symbol))?;
     let back = source.quote_asset(symbol).and_then(|quote| side(&quote));
     Some(Emblem { front, back })
+}
+
+/// The emblem of a future by its product's code: its index, its metal, oil or gas, or its
+/// currency, each against the dollar it is priced in. `None` for a grain, a bond or a coin's
+/// future, which have no mark here.
+fn future(root: &str) -> Option<Emblem> {
+    let priced = |front| {
+        Some(Emblem {
+            front,
+            back: Some(Mark::Currency("USD")),
+        })
+    };
+    match root {
+        "ES" | "MES" => index("^GSPC"),
+        "NQ" | "MNQ" => index("^NDX"),
+        "YM" | "MYM" => index("^DJI"),
+        "RTY" | "M2K" => index("^RUT"),
+        "NKD" => index("JP225"),
+        "CL" | "MCL" | "QM" | "NG" | "QG" | "RB" | "HO" => priced(Mark::Energy),
+        "GC" | "MGC" => priced(Mark::Metal("Au")),
+        "SI" | "SIL" => priced(Mark::Metal("Ag")),
+        "HG" => priced(Mark::Metal("Cu")),
+        "PL" => priced(Mark::Metal("Pt")),
+        "6E" | "M6E" => priced(side("EUR")?),
+        "6B" => priced(side("GBP")?),
+        "6J" => priced(side("JPY")?),
+        "6A" => priced(side("AUD")?),
+        "6C" => priced(side("CAD")?),
+        "6S" => priced(side("CHF")?),
+        _ => None,
+    }
 }
 
 fn index(name: &str) -> Option<Emblem> {
@@ -170,6 +205,22 @@ mod tests {
 
     fn emblem(front: Mark, back: Option<Mark>) -> Option<Emblem> {
         Some(Emblem { front, back })
+    }
+
+    #[test]
+    fn a_future_wears_its_index_metal_energy_or_currency() {
+        let of = |symbol| of(DataSource::Tradovate, symbol);
+        assert_eq!(of("@ES"), of_yahoo_sp());
+        assert_eq!(of("MESZ6"), of_yahoo_sp());
+        assert_eq!(of("@GC").map(|e| e.front), Some(Mark::Metal("Au")));
+        assert_eq!(of("CLF7").map(|e| e.front), Some(Mark::Energy));
+        assert_eq!(of("@6E").map(|e| e.front), Some(Mark::Currency("EUR")));
+        assert_eq!(of("@ZC"), None, "a grain has no mark");
+        assert_eq!(of("@ZN"), None, "nor has a bond");
+    }
+
+    fn of_yahoo_sp() -> Option<Emblem> {
+        of(DataSource::Yahoo, "^GSPC")
     }
 
     #[test]

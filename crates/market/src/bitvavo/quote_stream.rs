@@ -12,6 +12,7 @@ use std::time::Duration;
 
 fn session(products: &[VenueSymbol]) -> Session {
     Session {
+        sign_in: None,
         url: SOCKET_URL.to_owned(),
         host: HOST.to_owned(),
         port: 443,

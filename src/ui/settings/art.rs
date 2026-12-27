@@ -29,6 +29,7 @@ pub fn paint(ui: &Ui, rect: Rect, section: SettingsSection) {
         SettingsSection::PineStudio => art.pine_studio(),
         SettingsSection::Alpaca => art.alpaca(),
         SettingsSection::Oanda => art.oanda(),
+        SettingsSection::Tradovate => art.tradovate(),
         SettingsSection::Tiingo => art.tiingo(),
         SettingsSection::Brokers => art.brokers(),
         SettingsSection::CoinMarketCap => art.coinmarketcap(),
@@ -380,6 +381,41 @@ impl Art<'_> {
         );
         let dot = centre + vec2(0.0, -15.0);
         self.painter.circle_filled(dot, 3.2, self.tint);
+    }
+
+    /// Candles that run on across a dashed line, where one contract month gives way to the next.
+    fn tradovate(&self) {
+        let card = self.scene();
+        let base = card.bottom() - 8.0;
+        let roll = card.left() + 10.0 + 2.5 * 8.6;
+        self.painter.extend(Shape::dashed_line(
+            &[pos2(roll, card.top() + 6.0), pos2(roll, base + 2.0)],
+            Stroke::new(1.0, ghost()),
+            3.0,
+            3.0,
+        ));
+        let candles = [
+            (9.0, 16.0, true),
+            (12.0, 20.0, false),
+            (10.0, 22.0, true),
+            (16.0, 26.0, true),
+            (14.0, 24.0, false),
+            (20.0, 32.0, true),
+        ];
+        for (index, (low, high, up)) in candles.into_iter().enumerate() {
+            let x = card.left() + 10.0 + index as f32 * 8.6;
+            let color = if up { kit::GREEN } else { kit::RED };
+            self.painter.vline(
+                x,
+                base - high - 3.0..=base - low + 3.0,
+                Stroke::new(1.1, color),
+            );
+            self.painter.rect_filled(
+                Rect::from_min_max(pos2(x - 2.4, base - high), pos2(x + 2.4, base - low)),
+                1.2,
+                color,
+            );
+        }
     }
 
     /// A chat: what was asked, on the right, and Doji's answer on the left under its mark, with

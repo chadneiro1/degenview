@@ -14,6 +14,7 @@ const HOST: &str = "ws-feed.exchange.coinbase.com";
 
 fn session(products: &[VenueSymbol]) -> Session {
     Session {
+        sign_in: None,
         url: format!("wss://{HOST}"),
         host: HOST.to_owned(),
         port: 443,
