@@ -656,6 +656,32 @@ fn a_function_named_like_a_builtin_is_one_more_overload_of_it() {
 }
 
 #[test]
+fn nz_of_an_int_is_the_int_zero_that_typed_collections_take() {
+    // `nz(x)` of an `na` int is `0`, not `0.0`: TradingView stores it in a `map<int, int>` and an
+    // `array<int>`. A float or an untyped parameter still gives `0.0`.
+    let session = run(
+        "var map<int, int> counts = map.new<int, int>()\n\
+         counts.put(1, nz(counts.get(1)) + 1)\n\
+         int gap = na\n\
+         var array<int> list = array.new<int>()\n\
+         list.push(nz(gap))\n\
+         zero = nz(gap)\n\
+         float fgap = na\n\
+         fzero = nz(fgap)\n\
+         f(x) => nz(x)\n\
+         untyped = f(fgap)\n\
+         given = nz(gap, 5)\n\
+         count = counts.get(1)",
+        3,
+    );
+    assert_eq!(value(&session, "count"), RuntimeValue::Int(3));
+    assert_eq!(value(&session, "zero"), RuntimeValue::Int(0));
+    assert_eq!(value(&session, "fzero"), RuntimeValue::Float(0.0));
+    assert_eq!(value(&session, "untyped"), RuntimeValue::Float(0.0));
+    assert_eq!(value(&session, "given"), RuntimeValue::Int(5));
+}
+
+#[test]
 fn a_call_inside_a_function_of_its_own_builtin_name_is_the_builtin() {
     let session = run(
         "nz(float x) => nz(x) + 1000\n\

@@ -434,6 +434,13 @@ workers that fetch candles.
   `map<string, float>` and into a `map<float, float>` parameter, but a `map<float, float>` does not
   go into a `map<int, float>`, and a `map<int, float>` cannot be assigned to a `map<float, float>`
   variable (`Ty::assignable`: a call may widen, an assignment may not).
+  `get`, `put` and `remove` give the map's value type to the checker, as an array's `get` gives its
+  element type.
+- `nz(x)` with no replacement gives `0.0` at run time, where only `na` is seen. Where the checker
+  knows `x` is an `int` (`Checked::int_zeros`), the compiler writes the replacement `0` onto the call
+  in the tree, so it gives the int `0` that a `map<int, int>` or `array<int>` takes, as TradingView
+  does: `m.put(k, nz(m.get(k)) + 1)`. An untyped parameter stays `0.0`, and so does every `nz` of a
+  script that declares its own `nz` (the runtime may give the call to it).
 - `matrix.*`: `matrix_builtins` (names in `MEMBERS`, offered directly by the editor).
   - Element arithmetic (`sum`, `diff`, `mult`) via `operators::apply` (ints stay ints, `na`
     propagates); float numerics (`pow`, `kron`, linear algebra) convert to

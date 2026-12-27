@@ -80,6 +80,9 @@ pub struct Checked {
     pub user_type_histories: HashSet<usize>,
     /// The `fill()` call sites whose colours are all `const`.
     pub constant_fills: HashSet<usize>,
+    /// The `nz(x)` call sites with no replacement whose `x` is an `int`: there `nz` gives the int
+    /// `0`, as in TradingView, where the runtime alone, seeing only `na`, would give `0.0`.
+    pub int_zeros: HashSet<usize>,
     /// The form of each `fill()` call site, which says what its positional arguments are.
     pub fill_forms: HashMap<usize, FillForm>,
     /// The structures and functions that give something other than `na` where their last line
@@ -122,6 +125,7 @@ pub struct TypeChecker {
     either: HashSet<usize>,
     user_type_histories: HashSet<usize>,
     constant_fills: HashSet<usize>,
+    int_zeros: HashSet<usize>,
     fill_forms: HashMap<usize, FillForm>,
     blanks: HashMap<usize, Blank>,
     request_blanks: HashMap<usize, Blank>,
@@ -197,6 +201,7 @@ impl TypeChecker {
             either: HashSet::new(),
             user_type_histories: HashSet::new(),
             constant_fills: HashSet::new(),
+            int_zeros: HashSet::new(),
             fill_forms: HashMap::new(),
             blanks: HashMap::new(),
             request_blanks: HashMap::new(),
@@ -231,6 +236,7 @@ impl TypeChecker {
             either: checker.either,
             user_type_histories: checker.user_type_histories,
             constant_fills: checker.constant_fills,
+            int_zeros: checker.int_zeros,
             fill_forms: checker.fill_forms,
             blanks: checker.blanks,
             request_blanks: checker.request_blanks,
@@ -247,6 +253,7 @@ impl TypeChecker {
         self.maybe_builtin.clear();
         self.either.clear();
         self.user_type_histories.clear();
+        self.int_zeros.clear();
         self.blanks.clear();
         self.request_blanks.clear();
         self.bool_arguments.clear();
@@ -1216,6 +1223,16 @@ impl TypeChecker {
             "plot" => return self.inferred_of(&Ty::Plot, Some(Qualifier::Series)),
             "hline" => return self.inferred_of(&Ty::Hline, Some(Qualifier::Series)),
             "fill" => self.check_fill(arguments, &values, site),
+            // A script's own `nz` may take the call at run time (`builtin_overloads`), and it
+            // takes the arguments as written.
+            "nz" if self.callables.declared("nz").is_empty()
+                && builtin_types::given(arguments, &values, "replacement", 1).is_none()
+                && builtin_types::given(arguments, &values, "source", 0)
+                    .and_then(|value| value.kind())
+                    == Some(ValueType::Int) =>
+            {
+                self.int_zeros.insert(site);
+            }
             _ => {}
         }
         let result = builtin_types::call(name, arguments, &values, qualifier);
@@ -1505,12 +1522,8 @@ impl TypeChecker {
             {
                 receiver.clone()
             }
-            // A bool map gives bools back.
-            ("map", Ty::Map(_, element), "get" | "put" | "remove")
-                if **element == Ty::Scalar(ValueType::Bool) =>
-            {
-                (**element).clone()
-            }
+            // A map gives back values of its value type, as an array gives its elements.
+            ("map", Ty::Map(_, element), "get" | "put" | "remove") => (**element).clone(),
             (
                 "array",
                 Ty::Array(element),
@@ -2310,6 +2323,9 @@ mod tests {
             "m = map.new<int, float>()\nmap.put(m, 1, true)\n",
             "m = map.new<int, float>()\nn = map.new<string, float>()\nm.put_all(n)\n",
             "m = map.new<int, float>()\nn = map.new<float, float>()\nmap.put_all(m, n)\n",
+            // What a map gives back has its value type.
+            "m = map.new<int, int>()\nm.put(1, m.get(1) + 0.5)\n",
+            "m = map.new<int, int>()\nm.put(1, nz(m.get(1)) + 0.5)\n",
         ];
         for source in wrong {
             assert!(
@@ -2323,6 +2339,7 @@ mod tests {
             // TradingView takes a map of ints where a map of floats is passed, but not assigned.
             "m = map.new<string, float>()\nm.put_all(map.new<string, int>())\n",
             "f(map<float, float> x) =>\n    x.size()\nm = map.new<int, float>()\nplot(f(m))\n",
+            "m = map.new<int, int>()\nm.put(1, nz(m.get(1)) + 1)\nint n = m.get(1)\nfloat f = m.remove(1)\n",
         ] {
             assert!(check(source).is_empty(), "{source}: {:?}", check(source));
         }
