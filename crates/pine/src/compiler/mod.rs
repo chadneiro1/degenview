@@ -19,7 +19,7 @@ use super::runtime::operators;
 use super::runtime::session::Session;
 use super::runtime::value::RuntimeValue;
 use super::strategy::StrategySettings;
-use super::syntax::ast::{Argument, BinaryOperator, EnumMember, Expression, Statement};
+use super::syntax::ast::{Argument, BinaryOperator, EnumMember, Expression, Literal, Statement};
 use program::{
     CompiledProgram, DeclarationMetadata, Import, InputDefinition, InputSchema, InputValue,
     ScriptType,
@@ -133,6 +133,7 @@ fn compile_internal(
     let has_early_error = diagnostics.iter().any(is_early_error);
     let mut resolutions = HashMap::new();
     let mut constant_fills = HashSet::new();
+    let mut int_zeros = HashSet::new();
     let mut blanks = HashMap::new();
     let mut request_blanks = HashMap::new();
     if !has_early_error {
@@ -157,6 +158,7 @@ fn compile_internal(
         ));
         resolutions = checked.resolutions;
         constant_fills = checked.constant_fills;
+        int_zeros = checked.int_zeros;
         blanks = checked.blanks;
         request_blanks = checked.request_blanks;
         diagnostics.extend(super::check::constant_division::validate(&statements));
@@ -174,6 +176,29 @@ fn compile_internal(
             && let Some(known) = blanks.get(&at)
         {
             *blank = *known;
+        }
+    });
+    // `nz(x)` of an int `x` is `nz(x, 0)`: the int zero, which a typed map or array takes.
+    super::syntax::traversal::for_each_expression_mut(&mut statements, &mut |expression| {
+        if let Expression::Call {
+            arguments,
+            site,
+            range,
+            ..
+        } = expression
+            && int_zeros.contains(site)
+        {
+            arguments.push(Argument {
+                name: None,
+                value: Expression::Literal(
+                    Literal::Int(0),
+                    SourceRange {
+                        start: range.end,
+                        end: range.end,
+                    },
+                ),
+                name_range: None,
+            });
         }
     });
 

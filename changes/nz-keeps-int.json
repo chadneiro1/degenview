@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 4,
+    "text": {
+      "en": "Pine scripts that count into an int map or array with nz(), such as counts.put(key, nz(counts.get(key)) + 1), now run instead of stopping with \"the value must be int\". As in TradingView, nz() of a missing int gives the whole number 0.",
+      "de": "Pine-Skripte, die mit nz() in eine int-Map oder ein int-Array zählen, etwa counts.put(key, nz(counts.get(key)) + 1), laufen jetzt, statt mit „the value must be int“ abzubrechen. Wie in TradingView ergibt nz() eines fehlenden int-Werts die ganze Zahl 0.",
+      "es": "Los scripts de Pine que cuentan en un mapa o array de int con nz(), como counts.put(key, nz(counts.get(key)) + 1), ahora se ejecutan en lugar de detenerse con «the value must be int». Como en TradingView, nz() de un int que falta da el número entero 0.",
+      "hi": "जो Pine स्क्रिप्ट nz() से किसी int मैप या ऐरे में गिनती करती हैं, जैसे counts.put(key, nz(counts.get(key)) + 1), वे अब \"the value must be int\" पर रुकने के बजाय चलती हैं। TradingView की तरह, किसी गायब int का nz() पूर्ण संख्या 0 देता है।",
+      "pl": "Skrypty Pine, które liczą w mapie lub tablicy int za pomocą nz(), np. counts.put(key, nz(counts.get(key)) + 1), teraz działają, zamiast zatrzymywać się z błędem „the value must be int”. Tak jak w TradingView, nz() brakującej wartości int daje liczbę całkowitą 0.",
+      "ru": "Скрипты Pine, которые считают в int-карте или int-массиве с помощью nz(), например counts.put(key, nz(counts.get(key)) + 1), теперь работают, а не останавливаются с ошибкой «the value must be int». Как и в TradingView, nz() отсутствующего int-значения даёт целое число 0.",
+      "zh": "使用 nz() 在 int 映射或数组中计数的 Pine 脚本（例如 counts.put(key, nz(counts.get(key)) + 1)）现在可以正常运行，不再因“the value must be int”而停止。与 TradingView 一致，缺失的 int 值经 nz() 处理后得到整数 0。",
+      "zh-Hant": "使用 nz() 在 int 映射或陣列中計數的 Pine 腳本（例如 counts.put(key, nz(counts.get(key)) + 1)）現在可以正常執行，不再因「the value must be int」而停止。與 TradingView 一致，缺失的 int 值經 nz() 處理後得到整數 0。"
+    }
+  }
+]
