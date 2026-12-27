@@ -9,8 +9,8 @@
 //! with the candles; drawing objects carry absolute `bar_index` coordinates.
 //!
 //! Filled shapes are triangle meshes (egui's polygon fill assumes convex shapes): quad strips for
-//! fills and areas, and a fan from the centroid for closed polylines, which is exact for convex and
-//! star-shaped outlines.
+//! fills and areas, and for closed polylines the trapezoids of `geometry::polygon_spans`, exact for
+//! any outline (a volume profile's stair-step is far from convex).
 
 use crate::model::chart::look::drawn_extremes;
 use crate::ui::chart::canvas;
@@ -164,28 +164,6 @@ fn triangle(mesh: &mut Mesh, corners: [Pos2; 3], color: Color32) {
     mesh.vertices
         .extend(corners.map(|corner| vertex(corner, color)));
     mesh.indices.extend([base, base + 1, base + 2]);
-}
-
-/// A polygon filled as a fan from its centroid.
-fn fan(mesh: &mut Mesh, points: &[Pos2], color: Color32) {
-    if points.len() < 3 {
-        return;
-    }
-    let count = points.len() as f32;
-    let centre = Pos2::new(
-        points.iter().map(|p| p.x).sum::<f32>() / count,
-        points.iter().map(|p| p.y).sum::<f32>() / count,
-    );
-    let base = mesh.vertices.len() as u32;
-    mesh.vertices.push(vertex(centre, color));
-    for point in points {
-        mesh.vertices.push(vertex(*point, color));
-    }
-    for index in 0..points.len() as u32 {
-        let next = (index + 1) % points.len() as u32;
-        mesh.indices
-            .extend([base, base + 1 + index, base + 1 + next]);
-    }
 }
 
 fn paint_mesh(painter: &Painter, mesh: Mesh) {
@@ -975,7 +953,12 @@ impl PineLayer<'_> {
                 && let Some(fill) = polyline.fill_color
             {
                 let mut mesh = Mesh::default();
-                fan(&mut mesh, &path, rgba(fill));
+                for [top_left, top_right, bottom_right, bottom_left] in
+                    geometry::polygon_spans(&path)
+                {
+                    triangle(&mut mesh, [top_left, top_right, bottom_right], rgba(fill));
+                    triangle(&mut mesh, [top_left, bottom_right, bottom_left], rgba(fill));
+                }
                 paint_mesh(painter, mesh);
             }
             let Some(color) = polyline.line_color else {

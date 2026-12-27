@@ -739,6 +739,128 @@ pub fn extended_box(anchored: Rect, extend: LineExtend, plot: Rect, overshoot: f
     drawn
 }
 
+/// The inside of a closed outline as trapezoids between horizontal cuts, by the nonzero rule (the
+/// default of a canvas `fill()`). Exact for any outline, concave or crossing itself, such as the
+/// stair-step of a volume profile; a fan from one point is exact only for convex and star-shaped
+/// ones. Each is `[top left, top right, bottom right, bottom left]`, its top and bottom level.
+pub fn polygon_spans(points: &[Pos2]) -> Vec<[Pos2; 4]> {
+    let points: Vec<Pos2> = points
+        .iter()
+        .copied()
+        .filter(|point| point.x.is_finite() && point.y.is_finite())
+        .collect();
+    if points.len() < 3 {
+        return Vec::new();
+    }
+    // Every edge from its top to its bottom, with +1 for one drawn downwards and -1 upwards.
+    // Level edges bound no area.
+    let mut edges: Vec<SpanEdge> = points
+        .iter()
+        .zip(points.iter().cycle().skip(1))
+        .filter(|(a, b)| a.y != b.y)
+        .map(|(&a, &b)| {
+            if a.y < b.y {
+                SpanEdge {
+                    top: a,
+                    bottom: b,
+                    winding: 1,
+                }
+            } else {
+                SpanEdge {
+                    top: b,
+                    bottom: a,
+                    winding: -1,
+                }
+            }
+        })
+        .collect();
+    edges.sort_by(|a, b| a.top.y.total_cmp(&b.top.y));
+    let mut cuts: Vec<f32> = points.iter().map(|point| point.y).collect();
+    cuts.sort_by(f32::total_cmp);
+    cuts.dedup();
+    let mut spans = Vec::new();
+    let mut active: Vec<usize> = Vec::new();
+    let mut next = 0;
+    for level in cuts.windows(2) {
+        let (top, bottom) = (level[0], level[1]);
+        while next < edges.len() && edges[next].top.y <= top {
+            active.push(next);
+            next += 1;
+        }
+        // Cut at every corner, an edge that reaches below `top` spans the whole slab.
+        active.retain(|&edge| edges[edge].bottom.y > top);
+        let crossing: Vec<&SpanEdge> = active.iter().map(|&edge| &edges[edge]).collect();
+        fill_slab(&crossing, top, bottom, &mut spans);
+    }
+    spans
+}
+
+struct SpanEdge {
+    top: Pos2,
+    bottom: Pos2,
+    winding: i32,
+}
+
+impl SpanEdge {
+    fn x_at(&self, y: f32) -> f32 {
+        let t = (y - self.top.y) / (self.bottom.y - self.top.y);
+        self.top.x + (self.bottom.x - self.top.x) * t
+    }
+}
+
+/// The spans of one slab between two cuts, which every edge of `edges` crosses whole. Edges that
+/// cross each other inside it split it at those levels first, so that each part keeps one order.
+fn fill_slab(edges: &[&SpanEdge], top: f32, bottom: f32, spans: &mut Vec<[Pos2; 4]>) {
+    let ends: Vec<(f32, f32)> = edges
+        .iter()
+        .map(|edge| (edge.x_at(top), edge.x_at(bottom)))
+        .collect();
+    let mut levels: Vec<f32> = Vec::new();
+    for (i, a) in ends.iter().enumerate() {
+        for b in &ends[i + 1..] {
+            let (above, below) = (a.0 - b.0, a.1 - b.1);
+            if above * below < 0.0 {
+                let y = top + (bottom - top) * above / (above - below);
+                if y > top && y < bottom {
+                    levels.push(y);
+                }
+            }
+        }
+    }
+    if !levels.is_empty() {
+        levels.sort_by(f32::total_cmp);
+        levels.dedup();
+        let mut from = top;
+        for to in levels.into_iter().chain([bottom]) {
+            fill_ordered(edges, from, to, spans);
+            from = to;
+        }
+        return;
+    }
+    fill_ordered(edges, top, bottom, spans);
+}
+
+/// The spans of a slab whose edges do not cross inside it: walking them left to right, the inside
+/// is wherever the windings so far do not add up to zero.
+fn fill_ordered(edges: &[&SpanEdge], top: f32, bottom: f32, spans: &mut Vec<[Pos2; 4]>) {
+    let middle = (top + bottom) / 2.0;
+    let mut sorted: Vec<&SpanEdge> = edges.to_vec();
+    sorted.sort_by(|a, b| a.x_at(middle).total_cmp(&b.x_at(middle)));
+    let mut winding = 0;
+    for pair in sorted.windows(2) {
+        winding += pair[0].winding;
+        if winding != 0 {
+            let (left, right) = (pair[0], pair[1]);
+            spans.push([
+                Pos2::new(left.x_at(top), top),
+                Pos2::new(right.x_at(top), top),
+                Pos2::new(right.x_at(bottom), bottom),
+                Pos2::new(left.x_at(bottom), bottom),
+            ]);
+        }
+    }
+}
+
 /// The points of a polyline: straight, or with `curved` a Catmull-Rom spline through every point
 /// (flattened to short segments). A closed path wraps around, so the curve is smooth at the joint.
 pub fn polyline_points(points: &[Pos2], curved: bool, closed: bool) -> Vec<Pos2> {
@@ -1820,6 +1942,98 @@ mod tests {
             band_triangles([a0, a1, b1, b0]),
             [[a1, b1, b0], [a1, b0, a0]]
         );
+    }
+
+    /// The area the spans cover, and whether any covers `point`.
+    fn span_area(spans: &[[Pos2; 4]]) -> f32 {
+        spans
+            .iter()
+            .map(|[tl, tr, br, bl]| ((tr.x - tl.x) + (br.x - bl.x)) / 2.0 * (bl.y - tl.y))
+            .sum()
+    }
+
+    fn covered(spans: &[[Pos2; 4]], point: Pos2) -> bool {
+        spans.iter().any(|[tl, tr, br, bl]| {
+            if point.y <= tl.y || point.y >= bl.y {
+                return false;
+            }
+            let t = (point.y - tl.y) / (bl.y - tl.y);
+            let left = tl.x + (bl.x - tl.x) * t;
+            let right = tr.x + (br.x - tr.x) * t;
+            point.x > left && point.x < right
+        })
+    }
+
+    #[test]
+    fn a_stair_step_outline_fills_its_steps_and_not_the_notches_between_them() {
+        // A volume profile as scripts draw it: down the base, then out and back along each row.
+        let rows = [30.0, 80.0, 50.0, 10.0];
+        let mut outline = vec![Pos2::new(0.0, 0.0)];
+        for (row, width) in rows.iter().enumerate() {
+            let y = row as f32 * 10.0;
+            outline.push(Pos2::new(*width, y));
+            outline.push(Pos2::new(*width, y + 10.0));
+        }
+        outline.push(Pos2::new(0.0, 40.0));
+        let spans = polygon_spans(&outline);
+        assert!(
+            (span_area(&spans) - rows.iter().sum::<f32>() * 10.0).abs() < 1e-3,
+            "every row, no more"
+        );
+        for (row, width) in rows.iter().enumerate() {
+            let y = row as f32 * 10.0 + 5.0;
+            assert!(covered(&spans, Pos2::new(width - 1.0, y)), "row {row}");
+            assert!(
+                !covered(&spans, Pos2::new(width + 1.0, y)),
+                "past row {row}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_outline_crossing_itself_fills_by_the_nonzero_rule() {
+        // A bow tie: a left and a right triangle meeting at (10, 10).
+        let bow = [
+            Pos2::new(0.0, 0.0),
+            Pos2::new(20.0, 20.0),
+            Pos2::new(20.0, 0.0),
+            Pos2::new(0.0, 20.0),
+        ];
+        let spans = polygon_spans(&bow);
+        assert!((span_area(&spans) - 200.0).abs() < 1e-3);
+        assert!(covered(&spans, Pos2::new(3.0, 9.0)));
+        assert!(!covered(&spans, Pos2::new(10.0, 3.0)));
+        // A five-pointed star drawn in one stroke: its centre winds twice and is filled.
+        let star: Vec<Pos2> = (0..5)
+            .map(|i| {
+                let angle = std::f32::consts::TAU * (i * 2) as f32 / 5.0;
+                Pos2::new(50.0 + 40.0 * angle.sin(), 50.0 - 40.0 * angle.cos())
+            })
+            .collect();
+        let spans = polygon_spans(&star);
+        assert!(covered(&spans, Pos2::new(50.0, 50.0)));
+        assert!(
+            covered(&spans, Pos2::new(50.0, 15.0)),
+            "a point of the star"
+        );
+        assert!(!covered(&spans, Pos2::new(15.0, 15.0)));
+    }
+
+    #[test]
+    fn a_line_or_a_point_fills_nothing() {
+        assert!(polygon_spans(&[Pos2::new(0.0, 0.0), Pos2::new(5.0, 5.0)]).is_empty());
+        let flat = [
+            Pos2::new(0.0, 0.0),
+            Pos2::new(5.0, 0.0),
+            Pos2::new(9.0, 0.0),
+        ];
+        assert!(polygon_spans(&flat).is_empty());
+        let unseen = [
+            Pos2::new(0.0, 0.0),
+            Pos2::new(f32::NAN, 5.0),
+            Pos2::new(9.0, 9.0),
+        ];
+        assert!(polygon_spans(&unseen).is_empty());
     }
 
     #[test]

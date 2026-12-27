@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 4,
+    "text": {
+      "en": "Filled Pine polylines now fill exactly their outline. Stair-step shapes, such as volume profiles drawn with polyline.new(closed = true), show as bars instead of fanning out from the middle.",
+      "de": "Gefüllte Pine-Polylinien füllen jetzt genau ihren Umriss. Treppenförmige Formen, etwa mit polyline.new(closed = true) gezeichnete Volumenprofile, erscheinen als Balken, statt sich von der Mitte aus fächerförmig auszubreiten.",
+      "es": "Las polilíneas de Pine con relleno ahora rellenan exactamente su contorno. Las formas escalonadas, como los perfiles de volumen dibujados con polyline.new(closed = true), se ven como barras en lugar de abrirse en abanico desde el centro.",
+      "hi": "भरी हुई Pine पॉलीलाइनें अब ठीक अपनी रूपरेखा तक भरती हैं। सीढ़ीनुमा आकृतियाँ, जैसे polyline.new(closed = true) से बनाए गए वॉल्यूम प्रोफ़ाइल, बीच से पंखे की तरह फैलने के बजाय बार के रूप में दिखती हैं।",
+      "pl": "Wypełnione polilinie Pine wypełniają teraz dokładnie swój obrys. Kształty schodkowe, takie jak profile wolumenu rysowane przez polyline.new(closed = true), wyglądają jak słupki, zamiast rozchodzić się wachlarzem od środka.",
+      "ru": "Закрашенные полилинии Pine теперь заполняют ровно свой контур. Ступенчатые фигуры, например профили объёма, нарисованные через polyline.new(closed = true), отображаются столбцами, а не расходятся веером от центра.",
+      "zh": "带填充的 Pine 折线现在会准确填充其轮廓。阶梯状图形（例如用 polyline.new(closed = true) 绘制的成交量分布）显示为柱条，而不再从中心呈扇形展开。",
+      "zh-Hant": "帶填色的 Pine 折線現在會準確填滿其輪廓。階梯狀圖形（例如用 polyline.new(closed = true) 繪製的成交量分佈）顯示為柱條，而不再從中心呈扇形展開。"
+    }
+  }
+]
